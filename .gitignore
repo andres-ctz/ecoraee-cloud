@@ -22,3 +22,7 @@ dist/
 # Evidencias locales de desarrollo
 almacen_local/
 backend/almacen_local/
+
+# Paquetes locales de la fase AWS (no van al repositorio)
+ecoraee-cloud-aws-fase0/
+ecoraee-cloud-aws-fase0.zip
