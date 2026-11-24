@@ -1,0 +1,127 @@
+# EcoRAEE Cloud
+
+Plataforma cloud para la gestión, trazabilidad y optimización de residuos electrónicos en un
+ecosistema de economía circular. Proyecto Integrador de quinto semestre (UIDE).
+
+## Estructura
+
+| Carpeta           | Contenido                                                   |
+|-------------------|-------------------------------------------------------------|
+| `docs/`           | Memoria técnica, diagramas (Mermaid), decisiones, riesgos   |
+| `frontend/`       | Aplicación cliente (React + Vite)                           |
+| `backend/`        | API FastAPI                                                 |
+| `database/`       | Scripts SQL (`init/`) y pruebas (`tests/`)                  |
+| `math/`           | Modelo de red, dataset, algoritmo de flujo máximo           |
+| `infrastructure/` | CloudFormation y guía de despliegue                         |
+| `innovation/`     | Análisis social, indicadores, escenario futuro, pitch       |
+| `evidence/`       | Capturas, logs y métricas organizados por entrega           |
+
+## Base de datos local (Docker)
+
+```bash
+cp .env.example .env          # edita DB_PASSWORD
+docker compose up -d
+docker compose ps             # debe mostrar "healthy"
+docker compose exec db psql -U ecoraee_admin -d ecoraee
+```
+
+Los scripts de `database/init/` se ejecutan en orden **solo la primera vez** que se crea el volumen:
+
+1. `01_ddl.sql` – tablas, claves y restricciones
+2. `02_catalogos.sql` – roles, estados, transiciones, clasificaciones
+3. `03_funciones.sql` – `fn_cambiar_estado` (transiciones válidas + historial)
+4. `04_datos_demo.sql` – datos sintéticos (15 dispositivos, 7 centros, red de 8 aristas)
+
+Para borrar todo y recrear desde cero:
+
+```bash
+docker compose down -v && docker compose up -d
+```
+
+Para correr las pruebas de la etapa 1:
+
+```bash
+docker compose exec -T db psql -U ecoraee_admin -d ecoraee < database/tests/01_verificacion.sql
+```
+
+## Reglas
+
+- Nunca subir `.env`, claves ni credenciales al repositorio.
+- Solo datos sintéticos o anonimizados.
+
+## Backend (FastAPI, entorno virtual)
+
+```bash
+cd backend
+python3 -m venv venv
+source venv/bin/activate
+pip install --upgrade pip && pip install -r requirements.txt
+
+# Establece la contraseña de los usuarios demo (no se guarda en el repo)
+DEMO_PASSWORD='una-clave-de-desarrollo' python -m scripts.set_demo_passwords
+
+uvicorn app.main:app --reload
+```
+
+- Documentación interactiva: <http://localhost:8000/docs> (botón **Authorize**: usuario = correo, por ejemplo `tecnico1@demo.local`).
+- Estado: <http://localhost:8000/health>
+- Pruebas (la base debe estar levantada): `DEMO_PASSWORD='una-clave-de-desarrollo' pytest -v`
+
+### Usuarios demo (todos con la misma contraseña que definas arriba)
+
+| Correo                          | Rol                    |
+|---------------------------------|------------------------|
+| `admin@demo.local`              | Administrador          |
+| `generador1@demo.local`         | Generador (Ingeniería) |
+| `operador1@demo.local`          | Operador de centro     |
+| `tecnico1@demo.local`           | Técnico evaluador      |
+| `coordinador1@demo.local`       | Coordinador logístico  |
+| `reacondicionador1@demo.local`  | Reacondicionador       |
+| `beneficiario1@demo.local`      | Entidad beneficiaria   |
+| `comite@demo.local`             | Comité de arquitectura |
+
+### Endpoints de la etapa 2
+
+| Método | Ruta                                  | Roles                                   |
+|--------|---------------------------------------|-----------------------------------------|
+| POST   | `/auth/login`, GET `/auth/me`         | Todos                                   |
+| GET    | `/catalogos/*`                        | Autenticados                            |
+| POST   | `/lotes`, `/dispositivos`             | Generador, Operador, Admin              |
+| POST   | `/lotes/{id}/recepcion`               | Operador, Admin                         |
+| POST   | `/dispositivos/{id}/evaluacion`       | Solo Técnico evaluador (RN-02)          |
+| POST   | `/dispositivos/{id}/estado`           | Coordinador, Reacondicionador, Admin    |
+| GET    | `/dispositivos`, `/lotes`, `.../trazabilidad` | Todos menos la entidad beneficiaria (el generador solo ve lo suyo) |
+| GET    | `/indicadores/resumen`                | Admin, Coordinador, Operador, Técnico, Comité |
+
+## Frontend (React + Vite)
+
+Requiere Node.js 20+ (`sudo dnf install nodejs npm` en Fedora). Con la base y la API levantadas:
+
+```bash
+cd frontend
+npm install
+npm run dev          # http://localhost:5173
+```
+
+Si tu API no corre en el puerto 8000, crea `frontend/.env.local` con `VITE_API_URL=http://localhost:PUERTO`.
+Ingresa con un correo demo (ver tabla de usuarios) y la contraseña que definiste en `DEMO_PASSWORD`.
+
+## Evidencias, transferencias y cierre (etapa 6)
+
+Las evidencias (fotos y PDF, máx. 5 MB, validadas por su contenido) se guardan según `STORAGE_BACKEND` del `.env`:
+
+- `local` (desarrollo): carpeta `backend/almacen_local/` (está en `.gitignore`).
+- `s3` (AWS): bucket privado `S3_BUCKET_EVIDENCIAS`, cifrado en reposo y acceso por URL prefirmada de 5 minutos.
+  El backend usa el **rol IAM de la instancia EC2**: no hay llaves de acceso en el código ni en el `.env`.
+
+Después de actualizar, instala las dependencias nuevas: `pip install -r requirements.txt`.
+
+| Método | Ruta | Roles |
+|--------|------|-------|
+| POST | `/evidencias` (multipart) | Técnico (EVALUACION), Operador (RECEPCION), Coordinador (TRANSFERENCIA, CIERRE), Admin |
+| GET | `/dispositivos/{id}/evidencias`, `/evidencias/{id}/acceso` | Quien puede ver el equipo |
+| DELETE | `/evidencias/{id}` | Quien la subió o Admin (no si respalda un cierre) |
+| PATCH / DELETE | `/dispositivos/{id}` | Generador, Operador, Admin (solo en estado REGISTRADO) |
+| POST | `/transferencias`, `/transferencias/{id}/ejecutar` | Coordinador, Admin |
+| GET | `/transferencias` | Coordinador, Admin, Comité |
+| POST | `/dispositivos/{id}/cierre` | Coordinador, Admin |

@@ -1,0 +1,25 @@
+# EcoRAEE Cloud - entorno local de desarrollo.
+# Por ahora solo levanta PostgreSQL; el backend y el frontend corren fuera de Docker.
+services:
+  db:
+    image: postgres:16
+    container_name: ecoraee-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-ecoraee}
+      POSTGRES_USER: ${DB_USER:-ecoraee_admin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en el archivo .env}
+    ports:
+      - "127.0.0.1:5432:5432"   # solo accesible desde tu propio equipo
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # ":z" es necesario en Fedora (SELinux) para que el contenedor pueda leer los scripts
+      - ./database/init:/docker-entrypoint-initdb.d:ro,z
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:

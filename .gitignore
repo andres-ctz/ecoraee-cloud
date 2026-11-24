@@ -1,0 +1,24 @@
+# Secretos y entorno
+.env
+*.pem
+*.key
+
+# Python
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+
+# Evidencias locales de desarrollo
+almacen_local/
+backend/almacen_local/

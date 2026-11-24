@@ -1,0 +1,666 @@
+
+/* =========================================
+   1. VARIABLES Y CONFIGURACIÓN GENERAL
+========================================= */
+
+:root {
+    --vino: #8a1538;
+    --vino-dark: #64102a;
+    --vino-light: #a92b50;
+
+    --oro: #f2b705;
+    --oro-light: #ffda57;
+
+    --gris: #f4f4f6;
+    --gris-dark: #e9e9ee;
+
+    --blanco: #ffffff;
+    --texto: #1f2430;
+    --texto-sec: #707582;
+
+    --borde: #e2e2e8;
+
+    --verde: #1a7f37;
+    --rojo: #b42318;
+
+    --sombra:
+        0 4px 15px rgba(31, 36, 48, 0.06);
+
+    --sombra-hover:
+        0 10px 25px rgba(31, 36, 48, 0.12);
+
+    --radio: 10px;
+
+    --transicion: all .25s ease;
+    
+    font-family: system-ui, -apple-system, BlinkMacSystemFont,
+        "Segoe UI", sans-serif;
+
+    color: var(--texto);
+    scroll-behavior: smooth;
+}
+
+/* =========================================
+   2. CUERPO Y ELEMENTOS GENERALES
+========================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+
+    background:
+        radial-gradient(
+            circle at top right,
+            rgba(138, 21, 56, .055),
+            transparent 35%
+        ),
+        var(--gris);
+
+    color: var(--texto);
+}
+
+/* Selección de texto */
+
+::selection {
+    background: var(--vino);
+    color: white;
+}
+
+/* Scrollbar */
+
+::-webkit-scrollbar {
+    width: 9px;
+    height: 9px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--gris);
+}
+
+::-webkit-scrollbar-thumb {
+    background: #c6a1ae;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--vino);
+}
+
+/* =========================================
+   3. ENCABEZADO
+========================================= */
+
+header {
+    background: linear-gradient(
+        120deg,
+        var(--vino-dark),
+        var(--vino),
+        var(--vino-light)
+    );
+
+    color: var(--blanco);
+
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+
+    padding: 1rem 1.6rem;
+
+    box-shadow:
+        0 4px 15px rgba(100, 16, 42, .2);
+
+    position: relative;
+    z-index: 5;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    letter-spacing: .3px;
+}
+
+header small {
+    opacity: .85;
+    margin-right: .8rem;
+    font-size: .85rem;
+}
+
+header > * {
+    transition: var(--transicion);
+}
+
+/* =========================================
+   4. NAVEGACIÓN Y PESTAÑAS
+========================================= */
+
+nav {
+    display: flex;
+    gap: .5rem;
+
+    padding: .8rem 1.2rem 0;
+
+    overflow-x: auto;
+}
+
+nav button {
+    border: 1px solid transparent;
+
+    background: #e9e8ed;
+    color: #555966;
+
+    padding: .65rem 1.1rem;
+
+    border-radius: 8px 8px 0 0;
+
+    cursor: pointer;
+    white-space: nowrap;
+
+    transition: var(--transicion);
+}
+
+nav button:hover {
+    background: #f8e9ee;
+    color: var(--vino);
+
+    transform: translateY(-2px);
+}
+
+nav button.on {
+    background: var(--blanco);
+
+    color: var(--vino);
+    font-weight: 700;
+
+    border-color: var(--borde);
+    border-bottom: 3px solid var(--oro);
+
+    box-shadow: 0 -3px 10px rgba(138, 21, 56, .06);
+}
+
+/* =========================================
+   5. CONTENIDO PRINCIPAL
+========================================= */
+
+main {
+    background: var(--blanco);
+
+    margin: 0 1.2rem 1.2rem;
+    padding: 1.6rem;
+
+    border: 1px solid rgba(220, 220, 226, .8);
+    border-radius: 0 10px 10px 10px;
+
+    min-height: 60vh;
+
+    box-shadow: var(--sombra);
+
+    animation: aparecer .4s ease;
+}
+
+main h2,
+main h3 {
+    color: var(--vino);
+    margin-top: 0;
+}
+
+main h2 {
+    font-size: 1.45rem;
+    margin-bottom: 1.2rem;
+}
+
+main h3 {
+    font-size: 1.1rem;
+}
+
+/* =========================================
+   6. BOTONES Y CONTROLES
+========================================= */
+
+button,
+select,
+input,
+textarea {
+    font: inherit;
+
+    padding: .55rem .75rem;
+
+    border: 1px solid var(--borde);
+    border-radius: 7px;
+
+    outline: none;
+
+    transition: var(--transicion);
+}
+
+button {
+    background: var(--vino);
+    color: var(--blanco);
+
+    border-color: var(--vino);
+
+    cursor: pointer;
+    font-weight: 600;
+}
+
+button:hover {
+    background: var(--vino-dark);
+    border-color: var(--vino-dark);
+
+    transform: translateY(-2px);
+
+    box-shadow:
+        0 5px 12px rgba(138, 21, 56, .2);
+}
+
+button:active {
+    transform: translateY(0) scale(.98);
+    box-shadow: none;
+}
+
+button.sec {
+    background: var(--blanco);
+    color: var(--vino);
+    border: 1px solid var(--vino);
+}
+
+button.sec:hover {
+    background: #fff0f4;
+    color: var(--vino-dark);
+}
+
+/* Campos de formulario */
+
+input,
+select,
+textarea {
+    background: var(--blanco);
+    color: var(--texto);
+    width: auto;
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+    border-color: #c28a9c;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: var(--vino);
+
+    box-shadow:
+        0 0 0 3px rgba(138, 21, 56, .12);
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #a0a3ad;
+}
+
+/* =========================================
+   7. TABLAS
+========================================= */
+
+table {
+    border-collapse: separate;
+    border-spacing: 0;
+
+    width: 100%;
+
+    font-size: .9rem;
+
+    border: 1px solid var(--borde);
+    border-radius: 9px;
+
+    overflow: hidden;
+}
+
+thead {
+    background: #f8edf1;
+}
+
+th,
+td {
+    text-align: left;
+
+    padding: .8rem .75rem;
+
+    border-bottom: 1px solid var(--borde);
+}
+
+th {
+    color: var(--vino);
+
+    font-weight: 700;
+    font-size: .85rem;
+
+    letter-spacing: .2px;
+}
+
+tbody tr {
+    cursor: pointer;
+    transition: background .2s ease;
+}
+
+tbody tr:hover {
+    background: #fff5f7;
+}
+
+tr.sel {
+    background: #fbeaf0;
+    box-shadow: inset 3px 0 var(--vino);
+}
+
+tbody tr:last-child td {
+    border-bottom: none;
+}
+
+tr.corte {
+    background: #fff5d9;
+    font-weight: 700;
+}
+
+tr.corte:hover {
+    background: #ffefc0;
+}
+
+/* =========================================
+   8. TARJETAS Y ESTADÍSTICAS
+========================================= */
+
+.cards {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+
+    margin-bottom: 1.5rem;
+}
+
+.card {
+    background: linear-gradient(
+        145deg,
+        #ffffff,
+        #f8f5f6
+    );
+
+    padding: 1.2rem 1.5rem;
+
+    border-radius: var(--radio);
+
+    border: 1px solid var(--borde);
+
+    display: flex;
+    flex-direction: column;
+
+    gap: .4rem;
+
+    min-width: 150px;
+
+    box-shadow: var(--sombra);
+
+    transition: var(--transicion);
+}
+
+.card:hover {
+    transform: translateY(-5px);
+
+    box-shadow: var(--sombra-hover);
+
+    border-color: #d8a5b5;
+}
+
+.card b {
+    font-size: 2rem;
+    color: var(--vino);
+
+    font-weight: 750;
+}
+
+.card span {
+    color: var(--texto-sec);
+    font-size: .9rem;
+}
+
+/* =========================================
+   9. BARRAS Y ESTADÍSTICAS VISUALES
+========================================= */
+
+.barra {
+    display: grid;
+
+    grid-template-columns: 200px 1fr 150px;
+
+    gap: .8rem;
+
+    align-items: center;
+
+    margin: .6rem 0;
+
+    font-size: .9rem;
+}
+
+.barra div {
+    background: var(--gris-dark);
+
+    border-radius: 20px;
+
+    height: 14px;
+
+    overflow: hidden;
+}
+
+.barra i {
+    display: block;
+
+    background: linear-gradient(
+        90deg,
+        var(--oro),
+        var(--oro-light)
+    );
+
+    height: 100%;
+
+    border-radius: 20px;
+
+    transition: width .7s ease;
+}
+
+/* =========================================
+   10. LOGIN
+========================================= */
+
+.login {
+    max-width: 380px;
+
+    margin: 12vh auto;
+
+    background: var(--blanco);
+
+    padding: 2rem;
+
+    border-radius: 14px;
+
+    display: flex;
+    flex-direction: column;
+
+    gap: .9rem;
+
+    border: 1px solid var(--borde);
+
+    box-shadow:
+        0 15px 40px rgba(31, 36, 48, .12);
+
+    animation: aparecer .5s ease;
+}
+
+.login h2 {
+    color: var(--vino);
+    text-align: center;
+    margin-bottom: .5rem;
+}
+
+.login button {
+    width: 100%;
+    padding: .7rem;
+    margin-top: .4rem;
+}
+
+/* =========================================
+   11. FILAS Y PANELES
+========================================= */
+
+.fila {
+    display: flex;
+    gap: .6rem;
+
+    margin: .5rem 0;
+
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.panel {
+    border: 1px solid var(--borde);
+
+    border-radius: 10px;
+
+    padding: 1.2rem;
+
+    margin-top: 1.2rem;
+
+    background: #fff;
+
+    box-shadow: var(--sombra);
+
+    transition: var(--transicion);
+}
+
+.panel:hover {
+    border-color: #d8a5b5;
+}
+
+/* =========================================
+   12. ESTADOS Y MENSAJES
+========================================= */
+
+.estado {
+    display: inline-block;
+
+    background: #fff1c2;
+    color: #805b00;
+
+    border-radius: 20px;
+
+    padding: .25rem .7rem;
+
+    font-size: .8rem;
+    font-weight: 700;
+}
+
+.ok {
+    color: var(--verde);
+    font-weight: 600;
+}
+
+.error {
+    color: var(--rojo);
+    font-weight: 600;
+}
+
+/* =========================================
+   13. ANIMACIONES
+========================================= */
+
+@keyframes aparecer {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* =========================================
+   14. RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 768px) {
+
+    header {
+        padding: .9rem;
+        flex-wrap: wrap;
+        gap: .7rem;
+    }
+
+    header h1 {
+        font-size: 1.1rem;
+    }
+
+    nav {
+        padding: .6rem .7rem 0;
+        gap: .3rem;
+    }
+
+    nav button {
+        padding: .55rem .8rem;
+        font-size: .85rem;
+    }
+
+    main {
+        margin: 0 .6rem .8rem;
+        padding: 1rem;
+    }
+
+    .cards {
+        gap: .7rem;
+    }
+
+    .card {
+        flex: 1 1 130px;
+        min-width: 0;
+    }
+
+    .barra {
+        grid-template-columns: 1fr;
+        gap: .3rem;
+    }
+
+    table {
+        display: block;
+        overflow-x: auto;
+        white-space: nowrap;
+    }
+
+    .login {
+        margin: 8vh 1rem;
+    }
+}
+
+/* =========================================
+   15. ACCESIBILIDAD
+========================================= */
+
+:focus-visible {
+    outline: 3px solid rgba(242, 183, 5, .8);
+    outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+    }
+}
