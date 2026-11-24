@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, getToken, setToken } from "./api";
 import { Cierre, EditarBorrar, Evidencias, Transferencias } from "./Extras";
+import Indicadores from "./Indicadores";
 
 // Qué ve cada rol (el backend vuelve a validar todo: esto solo ordena la interfaz)
 const VER_DISP = ["GENERADOR", "OPERADOR_CENTRO", "TECNICO_EVALUADOR", "COORDINADOR_LOGISTICO", "REACONDICIONADOR", "ADMINISTRADOR", "COMITE_ARQUITECTURA"];
@@ -41,32 +42,6 @@ function Login({ onLogin }) {
       <button>Ingresar</button>
       <Aviso msg={msg} />
     </form>
-  );
-}
-
-function Indicadores() {
-  const [d, setD] = useState(null);
-  const [err, setErr] = useState("");
-  useEffect(() => { api("/indicadores/resumen").then(setD).catch((e) => setErr(e.message)); }, []);
-  if (err) return <p className="error">{err}</p>;
-  if (!d) return <p>Cargando…</p>;
-  const max = Math.max(1, ...d.por_estado.map((x) => x.cantidad));
-  return (
-    <>
-      <div className="cards">
-        <div className="card"><b>{d.total_dispositivos}</b>Dispositivos</div>
-        <div className="card"><b>{d.trazabilidad_cerrada}</b>Trazabilidad cerrada</div>
-        <div className="card"><b>{d.trazabilidad_cerrada_pct}%</b>Con trazabilidad completa</div>
-      </div>
-      <h3>Dispositivos por estado</h3>
-      {d.por_estado.map((x) => (
-        <div className="barra" key={x.estado}>
-          <span>{x.estado}</span>
-          <div><i style={{ width: `${(100 * x.cantidad) / max}%` }} /></div>
-          <em>{x.cantidad} · {Number(x.peso_kg).toFixed(1)} kg</em>
-        </div>
-      ))}
-    </>
   );
 }
 
@@ -323,7 +298,7 @@ export default function App() {
       <nav>{tabs.map(([k, n]) => <button key={k} className={k === actual ? "on" : ""} onClick={() => setTab(k)}>{n}</button>)}</nav>
       <main>
         {!actual && <p>Tu rol todavía no tiene vistas en esta versión.</p>}
-        {actual === "indicadores" && <Indicadores />}
+        {actual === "indicadores" && <Indicadores user={user} />}
         {actual === "dispositivos" && <Dispositivos user={user} />}
         {actual === "lotes" && <Lotes user={user} />}
         {actual === "transferencias" && <Transferencias />}

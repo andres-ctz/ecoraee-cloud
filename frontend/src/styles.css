@@ -471,6 +471,83 @@ tr.corte:hover {
     transition: width .7s ease;
 }
 
+/* Porcentaje en celdas de tabla (dashboard) */
+.uso {
+    display: flex;
+    align-items: center;
+    gap: .5rem;
+    min-width: 140px;
+}
+
+.uso div {
+    flex: 1;
+    background: var(--gris-dark);
+    border-radius: 20px;
+    height: 10px;
+    overflow: hidden;
+}
+
+.uso i {
+    display: block;
+    height: 100%;
+    border-radius: 20px;
+    background: linear-gradient(90deg, var(--oro), var(--oro-light));
+}
+
+.uso i.excedida {
+    background: var(--rojo);
+}
+
+.uso span {
+    font-size: .8rem;
+    min-width: 3.5rem;
+    text-align: right;
+}
+
+/* Grafo de la red (cuellos de botella): el corte mínimo usa los tonos de tr.corte */
+.grafo {
+    width: 100%;
+    height: auto;
+    margin: .8rem 0;
+    background: var(--gris);
+    border: 1px solid var(--borde);
+    border-radius: 9px;
+}
+
+.grafo line {
+    stroke: #9a9eaa;
+    stroke-width: 2;
+}
+
+.grafo marker path {
+    fill: #9a9eaa;
+}
+
+.grafo text {
+    font-size: 12px;
+    fill: var(--texto);
+}
+
+.grafo .saturada line {
+    stroke-dasharray: 6 4;
+}
+
+.grafo .corte line {
+    stroke: var(--oro);
+    stroke-width: 5;
+}
+
+.grafo .corte text {
+    font-weight: 700;
+    fill: #805b00;
+}
+
+.grafo .nodo circle {
+    fill: var(--vino);
+    stroke: var(--blanco);
+    stroke-width: 2;
+}
+
 /* =========================================
    10. LOGIN
 ========================================= */
