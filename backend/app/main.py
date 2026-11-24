@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 
 from .config import settings
 from .db import pool
-from .routers import auth, catalogos, dispositivos, evidencias, red, transferencias
+from .routers import auth, catalogos, dispositivos, evidencias, indicadores, red, transferencias
 
 
 @asynccontextmanager
@@ -30,6 +30,7 @@ app.add_middleware(
 app.include_router(auth.router)
 app.include_router(catalogos.router)
 app.include_router(dispositivos.router)
+app.include_router(indicadores.router)
 app.include_router(red.router)
 app.include_router(evidencias.router)
 app.include_router(transferencias.router)
