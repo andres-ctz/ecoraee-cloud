@@ -92,6 +92,7 @@ uvicorn app.main:app --reload
 | POST   | `/dispositivos/{id}/estado`           | Coordinador, Reacondicionador, Admin    |
 | GET    | `/dispositivos`, `/lotes`, `.../trazabilidad` | Todos menos la entidad beneficiaria (el generador solo ve lo suyo) |
 | GET    | `/indicadores/resumen`                | Admin, Coordinador, Operador, Técnico, Comité |
+| GET    | `/indicadores/detalle` (dashboard)    | Admin, Coordinador, Operador, Técnico, Comité |
 
 ## Frontend (React + Vite)
 
