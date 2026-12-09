@@ -58,7 +58,8 @@
 .lp ol, .lp ul { list-style: none; }
 .lp a { color: inherit; text-decoration: none; }
 .lp ::selection { background: var(--oro); color: var(--tinta); }
-.lp :focus-visible { outline: 2.5px solid var(--oro); outline-offset: 3px; border-radius: 12px; }
+.lp :focus-visible { outline: 2.5px solid var(--verde); outline-offset: 3px; border-radius: 12px; }
+.lp :is(.seccion-impacto, .cierre) :focus-visible { outline-color: var(--oro); }
 .lp b { font-weight: 700; }
 html:has(.lp) { scroll-behavior: smooth; scroll-padding-top: 96px; scrollbar-color: var(--verde, #0f7a55) transparent; }
 @media (prefers-reduced-motion: reduce) { html:has(.lp) { scroll-behavior: auto; } }
