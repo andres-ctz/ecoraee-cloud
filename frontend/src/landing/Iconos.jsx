@@ -5,6 +5,18 @@ const TRAZOS = {
   flecha: <><path d="M5 12h13" /><path d="m13 6.5 5.5 5.5-5.5 5.5" /></>,
   entrar: <><path d="M14 4h3.5A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5H14" /><path d="M4 12h10" /><path d="m10 8 4 4-4 4" /></>,
   abajo: <><path d="M12 5v13" /><path d="m6.5 13 5.5 5.5 5.5-5.5" /></>,
+  // Sistema interno
+  salir: <><path d="M10 4H6.5A2.5 2.5 0 0 0 4 6.5v11A2.5 2.5 0 0 0 6.5 20H10" /><path d="M20 12H10" /><path d="m16 8 4 4-4 4" /></>,
+  cerrar: <><path d="m6.5 6.5 11 11" /><path d="m17.5 6.5-11 11" /></>,
+  mas: <><path d="M12 5v14" /><path d="M5 12h14" /></>,
+  subir: <><path d="M12 15V4.5" /><path d="m7.5 9 4.5-4.5L16.5 9" /><path d="M5 15v2.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15" /></>,
+  actualizar: <><path d="M19.5 12a7.5 7.5 0 0 1-13 5.1" /><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1" /><path d="M17.8 3.8v3.4h-3.4" /><path d="M6.2 20.2v-3.4h3.4" /></>,
+  ver: <><path d="M2.8 12S6.2 5.5 12 5.5 21.2 12 21.2 12 17.8 18.5 12 18.5 2.8 12 2.8 12Z" /><circle cx="12" cy="12" r="2.8" /></>,
+  borrar: <><path d="M4.5 7h15" /><path d="M9.5 7V5h5v2" /><path d="M6.5 7l.8 11.2A2 2 0 0 0 9.3 20h5.4a2 2 0 0 0 2-1.8L17.5 7" /></>,
+  ok: <path d="m5.5 12.5 4 4 9-9" />,
+  alerta: <><path d="M12 4 2.8 19.5h18.4Z" /><path d="M12 10v4.5" /><path d="M12 17.3v.2" /></>,
+  calcular: <><circle cx="6" cy="6.5" r="2.2" /><circle cx="6" cy="17.5" r="2.2" /><circle cx="18" cy="12" r="2.2" /><path d="M8.2 7.2 15.8 11" /><path d="M8.2 16.8 15.8 13" /></>,
+  transferir: <><path d="M4 8.5h14" /><path d="m14.5 5 3.5 3.5-3.5 3.5" /><path d="M20 15.5H6" /><path d="M9.5 12 6 15.5 9.5 19" /></>,
   // Tipos de centro
   ACOPIO: <><path d="M4 9.5 12 5l8 4.5v9A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5Z" /><path d="M9 20v-6h6v6" /></>,
   REACONDICIONAMIENTO: <><path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L4.5 16.5a1.8 1.8 0 0 0 2.5 2.5l5-5a4 4 0 0 0 5.2-5.2l-2.4 2.4-2.1-.4-.4-2.1Z" /></>,

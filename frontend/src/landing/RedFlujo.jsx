@@ -60,7 +60,7 @@ function enCurva(pts, t) {
   return [0, 1].map((e) => pts.reduce((s, p, i) => s + k[i] * p[e], 0));
 }
 
-export default function RedFlujo({ red, centros }) {
+export default function RedFlujo({ red, centros, detalle = false }) {
   const [sel, setSel] = useState(0);
   const ref = useRef(null);
   const modo = useAngosto() ? "vertical" : "horizontal";
@@ -141,8 +141,8 @@ export default function RedFlujo({ red, centros }) {
           </div>
         ))}
       </div>
-      {modo === "vertical" && (
-        <ul className="red-aristas" aria-label="Flujo por conexión">
+      {(modo === "vertical" || detalle) && (
+        <ul className={`red-aristas ${detalle ? "red-aristas-detalle" : ""}`} aria-label="Flujo por conexión">
           {esc.aristas.map((a, i) => (
             <li key={i} className={a.en_corte_minimo ? "en-corte" : ""}>
               <span className="ra-ruta">{a.origen} → {a.destino}</span>

@@ -1,9 +1,14 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, getToken, setToken } from "./api";
 import { Cierre, EditarBorrar, Evidencias, Transferencias } from "./Extras";
 import Indicadores from "./Indicadores";
 import Landing from "./landing/Landing";
 import Acceso from "./landing/Acceso";
+import RedFlujo from "./landing/RedFlujo";
+import { Icono, Marca } from "./landing/Iconos";
+import { Aviso, Campo, Cargando, Encabezado, Estado, Vacio, fecha, legible, nombreEstado, num, useAccion } from "./ui";
+import "./landing/landing.css";
+import "./sistema.css";
 
 // Qué ve cada rol (el backend vuelve a validar todo: esto solo ordena la interfaz)
 const VER_DISP = ["GENERADOR", "OPERADOR_CENTRO", "TECNICO_EVALUADOR", "COORDINADOR_LOGISTICO", "REACONDICIONADOR", "ADMINISTRADOR", "COMITE_ARQUITECTURA"];
@@ -12,17 +17,31 @@ const VER_RED = ["ADMINISTRADOR", "COORDINADOR_LOGISTICO", "COMITE_ARQUITECTURA"
 const VER_TRANSF = ["ADMINISTRADOR", "COORDINADOR_LOGISTICO"];
 const MOVER = ["COORDINADOR_LOGISTICO", "REACONDICIONADOR", "ADMINISTRADOR"];
 const TRATAMIENTO = ["REACONDICIONAMIENTO", "ASIGNADO", "RECICLAJE", "VALORIZADO", "DISPOSICION"];
-const fecha = (s) => (s ? new Date(s).toLocaleString() : "—");
+const NOMBRE_ROL = {
+  GENERADOR: "Generador", OPERADOR_CENTRO: "Operador de centro", TECNICO_EVALUADOR: "Técnico evaluador",
+  COORDINADOR_LOGISTICO: "Coordinador logístico", REACONDICIONADOR: "Reacondicionador", ENTIDAD_BENEFICIARIA: "Entidad beneficiaria",
+  ADMINISTRADOR: "Administrador", COMITE_ARQUITECTURA: "Comité de arquitectura",
+};
 
-function useAccion() {
-  const [msg, setMsg] = useState(null);
-  const ejecutar = async (fn, okText) => {
-    try { await fn(); setMsg({ ok: true, text: okText }); return true; }
-    catch (e) { setMsg({ ok: false, text: e.message }); return false; }
-  };
-  return [msg, ejecutar];
+// Panel lateral con el detalle de un dispositivo: se cierra con Esc, con el botón o tocando el fondo.
+function Hoja({ titulo, onCerrar, children }) {
+  const cerrar = useRef(null);
+  useEffect(() => {
+    cerrar.current?.focus();
+    const tecla = (e) => e.key === "Escape" && onCerrar();
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, [onCerrar]);
+  return (
+    <>
+      <div className="hoja-fondo" onClick={onCerrar} aria-hidden="true" />
+      <aside className="hoja" role="dialog" aria-label={titulo}>
+        <button ref={cerrar} className="boton-icono hoja-cerrar" onClick={onCerrar} aria-label="Cerrar detalle"><Icono nombre="cerrar" size={20} /></button>
+        {children}
+      </aside>
+    </>
+  );
 }
-const Aviso = ({ msg }) => (msg?.text ? <p className={msg.ok ? "ok" : "error"}>{msg.text}</p> : null);
 
 function Detalle({ id, user, onCambio, onBorrado }) {
   const [t, setT] = useState(null);
@@ -38,7 +57,7 @@ function Detalle({ id, user, onCambio, onBorrado }) {
     api("/catalogos/clasificaciones").then(setClas);
     api("/catalogos/transiciones").then(setTrans);
   }, [id, cargar]);
-  if (!t) return <p>Cargando…</p>;
+  if (!t) return <Cargando filas={5} />;
   const d = t.dispositivo;
   const refrescar = () => { cargar(); onCambio(); };
   const evaluar = () => ejecutar(async () => {
@@ -48,44 +67,76 @@ function Detalle({ id, user, onCambio, onBorrado }) {
   const mover = (estado) => ejecutar(async () => {
     await api(`/dispositivos/${id}/estado`, { method: "POST", json: { estado } });
     refrescar();
-  }, `Estado cambiado a ${estado}`);
+  }, `Estado cambiado a ${nombreEstado(estado)}`);
   // Los botones salen de la relación T de transiciones permitidas (catálogo del backend)
   const siguientes = trans.filter((x) => x.origen === d.estado && TRATAMIENTO.includes(x.destino));
+  const evaluable = user.rol === "TECNICO_EVALUADOR" && ["RECOLECTADO", "EVALUADO"].includes(d.estado);
+  const movible = MOVER.includes(user.rol) && siguientes.length > 0;
   return (
-    <div className="panel">
-      <h3>Dispositivo #{d.id} · {d.categoria} {d.marca} <span className="estado">{d.estado}</span></h3>
-      <p>Serie: {d.numero_serie || "—"} · Peso: {d.peso_kg} kg · Lote: {d.lote || "—"} · Clasificación: {d.clasificacion || "—"} · Centro: {d.centro_actual || "—"}</p>
-      {user.rol === "TECNICO_EVALUADOR" && ["RECOLECTADO", "EVALUADO"].includes(d.estado) && (
-        <div className="fila">
-          <select value={claseSel} onChange={(e) => setClaseSel(e.target.value)}>
-            <option value="">Clasificación técnica…</option>
-            {clas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-          </select>
-          <button disabled={!claseSel} onClick={evaluar}>Registrar evaluación</button>
-        </div>
+    <div className="detalle">
+      <header className="detalle-cabeza">
+        <p className="detalle-id">Dispositivo #{d.id}</p>
+        <h2>{d.categoria} {d.marca}</h2>
+        <Estado estado={d.estado} />
+      </header>
+      <dl className="datos">
+        <div><dt>N.º de serie</dt><dd>{d.numero_serie || "—"}</dd></div>
+        <div><dt>Peso</dt><dd>{num(d.peso_kg, 2)} kg</dd></div>
+        <div><dt>Lote</dt><dd>{d.lote || "—"}</dd></div>
+        <div><dt>Clasificación</dt><dd>{d.clasificacion ? legible(d.clasificacion) : "Sin evaluar"}</dd></div>
+        <div className="ancho"><dt>Centro actual</dt><dd>{d.centro_actual || "—"}</dd></div>
+      </dl>
+      {t.cierre && (
+        <p className="aviso ok"><Icono nombre="ok" size={18} />Trazabilidad cerrada: {legible(t.cierre.tipo_destino)} en {t.cierre.centro_destino} ({fecha(t.cierre.fecha_confirmacion)})</p>
       )}
-      {MOVER.includes(user.rol) && siguientes.length > 0 && (
-        <div className="fila">
-          {siguientes.map((s) => <button className="sec" key={s.destino} onClick={() => mover(s.destino)}>Pasar a {s.destino}</button>)}
-        </div>
+
+      {(evaluable || movible) && (
+        <section className="bloque">
+          <h3>Siguiente paso</h3>
+          {evaluable && (
+            <div className="fila">
+              <Campo etiqueta="Clasificación técnica" className="crece">
+                <select value={claseSel} onChange={(e) => setClaseSel(e.target.value)}>
+                  <option value="">Elige una clasificación…</option>
+                  {clas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                </select>
+              </Campo>
+              <button className="boton boton-primario boton-chico" disabled={!claseSel} onClick={evaluar}>Registrar evaluación</button>
+            </div>
+          )}
+          {movible && (
+            <div className="fila">
+              {siguientes.map((s) => (
+                <button className="boton boton-suave boton-chico" key={s.destino} onClick={() => mover(s.destino)}>
+                  Pasar a {nombreEstado(s.destino)}<Icono nombre="flecha" size={18} />
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
       )}
       <Aviso msg={msg} />
       <EditarBorrar d={d} user={user} onCambio={refrescar} onBorrado={onBorrado} />
       <Cierre d={d} user={user} onCambio={refrescar} version={ver} />
       <Evidencias dispositivoId={id} user={user} onCambio={() => setVer(ver + 1)} />
-      <h4>Historial de estados</h4>
-      <ol>
-        {t.historial.map((h, i) => (
-          <li key={i}>{h.estado_anterior ? `${h.estado_anterior} → ` : ""}<b>{h.estado_nuevo}</b> — {h.usuario}, {fecha(h.cambiado_en)}{h.nota ? ` (${h.nota})` : ""}</li>
-        ))}
-      </ol>
-      {t.cierre && <p className="ok">Trazabilidad cerrada: {t.cierre.tipo_destino} en {t.cierre.centro_destino} ({fecha(t.cierre.fecha_confirmacion)})</p>}
+      <section className="bloque">
+        <h3>Historial de estados</h3>
+        <ol className="historial">
+          {t.historial.map((h, i) => (
+            <li key={i}>
+              <b>{nombreEstado(h.estado_nuevo)}</b>
+              {h.estado_anterior && <span className="tenue"> desde {nombreEstado(h.estado_anterior)}</span>}
+              <small>{h.usuario} · {fecha(h.cambiado_en)}{h.nota ? ` · ${h.nota}` : ""}</small>
+            </li>
+          ))}
+        </ol>
+      </section>
     </div>
   );
 }
 
 function Dispositivos({ user }) {
-  const [lista, setLista] = useState([]);
+  const [lista, setLista] = useState(null);
   const [estados, setEstados] = useState([]);
   const [estado, setEstado] = useState("");
   const [sel, setSel] = useState(null);
@@ -96,28 +147,54 @@ function Dispositivos({ user }) {
   );
   useEffect(() => { cargar(); }, [cargar]);
   useEffect(() => { api("/catalogos/estados").then(setEstados); }, []);
+  const cerrarHoja = useCallback(() => setSel(null), []);
   return (
     <>
-      <div className="fila">
-        <select value={estado} onChange={(e) => setEstado(e.target.value)}>
-          <option value="">Todos los estados</option>
-          {estados.map((e) => <option key={e.id} value={e.codigo}>{e.nombre}</option>)}
-        </select>
-        <button className="sec" onClick={cargar}>Actualizar</button>
-      </div>
-      {err && <p className="error">{err}</p>}
-      <table>
-        <thead><tr><th>#</th><th>Serie</th><th>Categoría</th><th>Marca</th><th>kg</th><th>Estado</th><th>Clasificación</th><th>Lote</th><th>Centro</th></tr></thead>
-        <tbody>
-          {lista.map((d) => (
-            <tr key={d.id} className={sel === d.id ? "sel" : ""} onClick={() => setSel(d.id)}>
-              <td>{d.id}</td><td>{d.numero_serie}</td><td>{d.categoria}</td><td>{d.marca}</td><td>{d.peso_kg}</td>
-              <td>{d.estado}</td><td>{d.clasificacion || "—"}</td><td>{d.lote || "—"}</td><td>{d.centro_actual || "—"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {sel && <Detalle id={sel} user={user} onCambio={cargar} onBorrado={() => { setSel(null); cargar(); }} />}
+      <Encabezado titulo="Dispositivos" acciones={
+        <>
+          <Campo etiqueta="Estado" className="campo-linea">
+            <select value={estado} onChange={(e) => setEstado(e.target.value)}>
+              <option value="">Todos</option>
+              {estados.map((e) => <option key={e.id} value={e.codigo}>{e.nombre}</option>)}
+            </select>
+          </Campo>
+          <button className="boton boton-suave boton-chico" onClick={cargar}><Icono nombre="actualizar" size={18} />Actualizar</button>
+        </>
+      }>
+        Cada equipo de la red con su estado en el ciclo. Elige uno para ver su trazabilidad completa.
+      </Encabezado>
+      {err && <p className="aviso error" role="alert">{err}</p>}
+      <section className="superficie superficie-tabla">
+        {!lista ? <Cargando filas={8} /> : lista.length === 0 ? <Vacio>No hay equipos en este estado. Prueba con «Todos».</Vacio> : (
+          <>
+            <p className="superficie-nota">{num(lista.length)} equipos{estado ? ` en estado ${nombreEstado(estado)}` : ""}</p>
+            <div className="tabla-marco">
+              <table className="tabla tabla-clic">
+                <thead><tr><th className="num">#</th><th>Serie</th><th>Equipo</th><th className="num">kg</th><th>Estado</th><th>Clasificación</th><th>Lote</th><th>Centro</th></tr></thead>
+                <tbody>
+                  {lista.map((d) => (
+                    <tr key={d.id} className={sel === d.id ? "sel" : ""} onClick={() => setSel(d.id)}>
+                      <td className="num"><button className="enlace-fila" onClick={(e) => { e.stopPropagation(); setSel(d.id); }} aria-label={`Ver dispositivo ${d.id}`}>{d.id}</button></td>
+                      <td className="mono sin-corte">{d.numero_serie || "—"}</td>
+                      <td><b>{d.categoria}</b> <span className="tenue">{d.marca}</span></td>
+                      <td className="num">{num(d.peso_kg, 2)}</td>
+                      <td><Estado estado={d.estado} /></td>
+                      <td>{d.clasificacion ? legible(d.clasificacion) : <span className="tenue">—</span>}</td>
+                      <td className="mono sin-corte">{d.lote || <span className="tenue">—</span>}</td>
+                      <td>{d.centro_actual || <span className="tenue">—</span>}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
+      </section>
+      {sel && (
+        <Hoja titulo={`Dispositivo ${sel}`} onCerrar={cerrarHoja}>
+          <Detalle id={sel} user={user} onCambio={cargar} onBorrado={() => { setSel(null); cargar(); }} />
+        </Hoja>
+      )}
     </>
   );
 }
@@ -125,7 +202,7 @@ function Dispositivos({ user }) {
 const filaNueva = () => ({ categoria_id: "", marca_id: "", modelo: "", numero_serie: "", peso_kg: "" });
 
 function Lotes({ user }) {
-  const [lotes, setLotes] = useState([]);
+  const [lotes, setLotes] = useState(null);
   const [cats, setCats] = useState([]);
   const [marcas, setMarcas] = useState([]);
   const [acopios, setAcopios] = useState([]);
@@ -157,95 +234,127 @@ function Lotes({ user }) {
     cargar();
   }, `Lote ${id} recibido`);
   const puedeRecibir = ["OPERADOR_CENTRO", "ADMINISTRADOR"].includes(user.rol);
+  const pesoForm = filas.reduce((s, f) => s + (Number(f.peso_kg) || 0), 0);
   return (
     <>
+      <Encabezado titulo="Lotes" acciones={puedeRecibir && (
+        <Campo etiqueta="Centro que recibe" className="campo-linea">
+          <select value={centroId} onChange={(e) => setCentroId(e.target.value)}>
+            <option value="">Elige un centro de acopio…</option>
+            {acopios.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+          </select>
+        </Campo>
+      )}>
+        {user.rol === "GENERADOR"
+          ? "Registra los equipos que entregas a la red. Cada lote recibe un código único."
+          : "Lotes entregados por los generadores. Un centro de acopio confirma su recepción."}
+      </Encabezado>
+
       {user.rol === "GENERADOR" && (
-        <form className="panel" onSubmit={registrar}>
-          <h3>Registrar lote de equipos</h3>
-          {filas.map((f, i) => (
-            <div className="fila" key={i}>
-              <select required value={f.categoria_id} onChange={(e) => cambiar(i, "categoria_id", e.target.value)}>
-                <option value="">Categoría</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-              </select>
-              <select required value={f.marca_id} onChange={(e) => cambiar(i, "marca_id", e.target.value)}>
-                <option value="">Marca</option>{marcas.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
-              </select>
-              <input placeholder="Modelo" value={f.modelo} onChange={(e) => cambiar(i, "modelo", e.target.value)} />
-              <input placeholder="N.º de serie" value={f.numero_serie} onChange={(e) => cambiar(i, "numero_serie", e.target.value)} />
-              <input required type="number" min="0.01" step="0.01" placeholder="kg" style={{ width: 80 }} value={f.peso_kg} onChange={(e) => cambiar(i, "peso_kg", e.target.value)} />
-              {filas.length > 1 && <button type="button" className="sec" onClick={() => setFilas(filas.filter((_, j) => j !== i))}>Quitar</button>}
-            </div>
-          ))}
-          <div className="fila">
-            <button type="button" className="sec" onClick={() => setFilas([...filas, filaNueva()])}>+ Agregar equipo</button>
-            <button>Registrar lote</button>
+        <form className="superficie" onSubmit={registrar}>
+          <h2>Registrar lote de equipos</h2>
+          <div className="lote-filas">
+            {filas.map((f, i) => (
+              <div className="lote-fila" key={i}>
+                <Campo etiqueta="Categoría">
+                  <select required value={f.categoria_id} onChange={(e) => cambiar(i, "categoria_id", e.target.value)}>
+                    <option value="">Elige…</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                  </select>
+                </Campo>
+                <Campo etiqueta="Marca">
+                  <select required value={f.marca_id} onChange={(e) => cambiar(i, "marca_id", e.target.value)}>
+                    <option value="">Elige…</option>{marcas.map((m) => <option key={m.id} value={m.id}>{m.nombre}</option>)}
+                  </select>
+                </Campo>
+                <Campo etiqueta="Modelo"><input value={f.modelo} onChange={(e) => cambiar(i, "modelo", e.target.value)} /></Campo>
+                <Campo etiqueta="N.º de serie"><input value={f.numero_serie} onChange={(e) => cambiar(i, "numero_serie", e.target.value)} /></Campo>
+                <Campo etiqueta="Peso (kg)"><input required type="number" min="0.01" step="0.01" value={f.peso_kg} onChange={(e) => cambiar(i, "peso_kg", e.target.value)} /></Campo>
+                <button type="button" className="boton-icono peligro" disabled={filas.length === 1}
+                  onClick={() => setFilas(filas.filter((_, j) => j !== i))} aria-label={`Quitar equipo ${i + 1}`}><Icono nombre="borrar" size={18} /></button>
+              </div>
+            ))}
+          </div>
+          <div className="fila fila-fin">
+            <button type="button" className="boton boton-suave boton-chico" onClick={() => setFilas([...filas, filaNueva()])}><Icono nombre="mas" size={18} />Agregar equipo</button>
+            <span className="resumen-sel">{filas.length} equipo(s) · {num(pesoForm, 2)} kg</span>
+            <button className="boton boton-primario boton-chico">Registrar lote</button>
           </div>
         </form>
       )}
-      {puedeRecibir && (
-        <div className="fila">
-          <select value={centroId} onChange={(e) => setCentroId(e.target.value)}>
-            <option value="">Centro de acopio para la recepción…</option>
-            {acopios.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
-          </select>
-        </div>
-      )}
       <Aviso msg={msg} />
-      <table>
-        <thead><tr><th>Código</th><th>Equipos</th><th>Creado</th><th>Recibido</th><th></th></tr></thead>
-        <tbody>
-          {lotes.map((l) => (
-            <tr key={l.id}>
-              <td>{l.codigo}</td><td>{l.cantidad_dispositivos}</td><td>{fecha(l.creado_en)}</td><td>{l.recibido ? "Sí" : "No"}</td>
-              <td>{puedeRecibir && !l.recibido && <button disabled={!centroId} onClick={() => recibir(l.id)}>Recibir</button>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <section className="superficie superficie-tabla">
+        {!lotes ? <Cargando /> : lotes.length === 0 ? <Vacio>Aún no hay lotes registrados.</Vacio> : (
+          <div className="tabla-marco">
+            <table className="tabla">
+              <thead><tr><th>Código</th><th className="num">Equipos</th><th>Creado</th><th>Recepción</th><th><span className="sr">Acciones</span></th></tr></thead>
+              <tbody>
+                {lotes.map((l) => (
+                  <tr key={l.id}>
+                    <td><b className="mono">{l.codigo}</b></td><td className="num">{l.cantidad_dispositivos}</td><td className="tenue">{fecha(l.creado_en)}</td>
+                    <td>{l.recibido ? <span className="chip chip-verde">Recibido</span> : <span className="chip chip-oro">Pendiente</span>}</td>
+                    <td>{puedeRecibir && !l.recibido && (
+                      <button className="boton boton-primario boton-chico" disabled={!centroId} onClick={() => recibir(l.id)}
+                        title={!centroId ? "Elige primero el centro que recibe" : undefined}>Recibir</button>
+                    )}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </>
   );
 }
 
 function Red() {
-  const [esc, setEsc] = useState([]);
+  const [esc, setEsc] = useState(null);
+  const [centros, setCentros] = useState([]);
   const [res, setRes] = useState(null);
+  const [calculando, setCalculando] = useState(null);
   const [msg, ejecutar] = useAccion();
   const cargar = () => api("/red/escenarios").then(setEsc);
-  useEffect(() => { cargar(); }, []);
-  const calcular = (e) => ejecutar(async () => {
-    setRes(await api(`/red/escenarios/${e.id}/flujo`, { method: "POST" }));
-    cargar();
-  }, `Flujo calculado para «${e.nombre}»`);
+  useEffect(() => { cargar(); api("/catalogos/centros").then(setCentros); }, []);
+  const calcular = async (e) => {
+    setCalculando(e.id);
+    await ejecutar(async () => {
+      setRes(await api(`/red/escenarios/${e.id}/flujo`, { method: "POST" }));
+      cargar();
+    }, `Flujo calculado para «${e.nombre}»`);
+    setCalculando(null);
+  };
   return (
     <>
-      <p>Cada escenario es un grafo dirigido con capacidades (kg por periodo). El cálculo lee la red desde la base de datos.</p>
-      <table>
-        <thead><tr><th>Escenario</th><th>Aristas</th><th>Último flujo máximo</th><th></th></tr></thead>
-        <tbody>
+      <Encabezado titulo="Red de flujo">
+        Cada escenario es un grafo dirigido con capacidades (kg por periodo). El cálculo lee la red desde la base y encuentra el flujo máximo y el corte mínimo.
+      </Encabezado>
+      {!esc ? <Cargando /> : (
+        <ul className="escenarios">
           {esc.map((e) => (
-            <tr key={e.id} style={{ cursor: "default" }}>
-              <td>{e.nombre}<br /><small>{e.descripcion}</small></td><td>{e.aristas}</td>
-              <td>{e.ultimo_flujo_maximo ?? "—"}</td><td><button onClick={() => calcular(e)}>Calcular</button></td>
-            </tr>
+            <li key={e.id} className="superficie">
+              <div>
+                <h2>{e.nombre}</h2>
+                <p className="tenue">{e.descripcion}</p>
+              </div>
+              <p className="escenario-dato"><b>{e.aristas}</b> conexiones</p>
+              <p className="escenario-dato"><b>{e.ultimo_flujo_maximo != null ? num(e.ultimo_flujo_maximo) : "—"}</b> último flujo máximo</p>
+              <button className="boton boton-primario boton-chico" disabled={calculando === e.id} onClick={() => calcular(e)}>
+                <Icono nombre="calcular" size={18} />{calculando === e.id ? "Calculando…" : "Calcular"}
+              </button>
+            </li>
           ))}
-        </tbody>
-      </table>
+        </ul>
+      )}
       <Aviso msg={msg} />
       {res && (
-        <div className="panel">
-          <h3>{res.escenario}: flujo máximo {res.flujo_maximo} {res.unidad} = corte mínimo {res.capacidad_corte_minimo}</h3>
-          <p>Fuentes: {res.fuentes.join(", ")} · Sumideros: {res.sumideros.join(", ")}. Las filas resaltadas forman el corte mínimo: son los cuellos de botella.</p>
-          <table>
-            <thead><tr><th>Origen</th><th>Destino</th><th>Capacidad</th><th>Flujo</th><th>Uso</th><th>Saturada</th></tr></thead>
-            <tbody>
-              {res.aristas.map((a, i) => (
-                <tr key={i} className={a.en_corte_minimo ? "corte" : ""} style={{ cursor: "default" }}>
-                  <td>{a.origen}</td><td>{a.destino}</td><td>{a.capacidad}</td><td>{a.flujo}</td><td>{a.uso_pct}%</td><td>{a.saturada ? "Sí" : "No"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <section className="superficie">
+          <h2>{res.escenario}</h2>
+          <p className="superficie-nota">
+            Flujo máximo {num(res.flujo_maximo)} {res.unidad} = corte mínimo {num(res.capacidad_corte_minimo)}.
+            Fuentes: {res.fuentes.join(", ")} · Sumideros: {res.sumideros.join(", ")}.
+          </p>
+          <div className="red-incrustada"><RedFlujo red={[res]} centros={centros} detalle /></div>
+        </section>
       )}
     </>
   );
@@ -277,7 +386,7 @@ export default function App() {
   useEffect(() => {
     if (getToken()) api("/auth/me").then(setUser).catch(() => setToken(null)).finally(() => setCargando(false));
   }, []);
-  if (cargando) return <p style={{ padding: 20 }}>Cargando…</p>;
+  if (cargando) return <div className="lp sis"><main className="sis-main"><Cargando /></main></div>;
   if (!user) {
     return pantalla === "acceso"
       ? <Acceso onLogin={(u) => { setUser(u); irA("inicio"); }} onVolver={() => irA("inicio")} />
@@ -291,21 +400,37 @@ export default function App() {
   if (VER_RED.includes(user.rol)) tabs.push(["red", "Red de flujo"]);
   const actual = tabs.some(([k]) => k === tab) ? tab : tabs[0]?.[0];
   const salir = () => { setToken(null); setUser(null); };
+  const ir = (k) => { setTab(k); window.scrollTo(0, 0); };
   return (
-    <>
-      <header>
-        <b>EcoRAEE Cloud</b>
-        <span><small>{user.nombre_completo} · {user.rol.replaceAll("_", " ")}</small><button className="sec" onClick={salir}>Salir</button></span>
+    <div className="lp sis">
+      <a className="saltar" href="#contenido">Saltar al contenido</a>
+      <header className="sis-barra vidrio">
+        <span className="lp-marca"><Marca size={30} /><span>EcoRAEE<em>Cloud</em></span></span>
+        <nav className="sis-pestanas" aria-label="Secciones del sistema">
+          {tabs.map(([k, n]) => (
+            <button key={k} className={k === actual ? "on" : ""} aria-current={k === actual ? "page" : undefined} onClick={() => ir(k)}>{n}</button>
+          ))}
+        </nav>
+        <span className="sis-usuario">
+          <span className="sis-quien"><b>{user.nombre_completo}</b><small>{NOMBRE_ROL[user.rol] || user.rol}</small></span>
+          <button className="boton boton-suave boton-chico" onClick={salir}><Icono nombre="salir" size={18} />Salir</button>
+        </span>
       </header>
-      <nav>{tabs.map(([k, n]) => <button key={k} className={k === actual ? "on" : ""} onClick={() => setTab(k)}>{n}</button>)}</nav>
-      <main>
-        {!actual && <p>Tu rol todavía no tiene vistas en esta versión.</p>}
+      <main className="sis-main" id="contenido">
+        {!actual && (
+          <>
+            <Encabezado titulo={`Hola, ${user.nombre_completo.split(" ")[0]}`}>
+              Tu rol ({NOMBRE_ROL[user.rol] || user.rol}) todavía no tiene vistas en esta versión del sistema.
+            </Encabezado>
+            <Vacio>Mientras tanto, el resumen público de la red está en la página principal.</Vacio>
+          </>
+        )}
         {actual === "indicadores" && <Indicadores user={user} />}
         {actual === "dispositivos" && <Dispositivos user={user} />}
         {actual === "lotes" && <Lotes user={user} />}
         {actual === "transferencias" && <Transferencias />}
         {actual === "red" && <Red />}
       </main>
-    </>
+    </div>
   );
 }
