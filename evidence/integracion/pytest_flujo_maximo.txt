@@ -1,0 +1,16 @@
+# CP-07, CP-08 · pruebas del algoritmo de flujo máximo y corte mínimo
+# Fecha: 2026-12-09 19:15 UTC · Python 3.15.2
+============================= test session starts ==============================
+platform linux -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0 -- <ruta>
+rootdir: math
+plugins: anyio-4.16.0
+collecting ... collected 6 items
+
+test_flujo_maximo.py::test_red_pequena_calculada_a_mano PASSED           [ 16%]
+test_flujo_maximo.py::test_ejemplo_clasico_cormen_23 PASSED              [ 33%]
+test_flujo_maximo.py::test_sin_camino_flujo_cero PASSED                  [ 50%]
+test_flujo_maximo.py::test_escenario_base_multiples_fuentes_y_sumideros PASSED [ 66%]
+test_flujo_maximo.py::test_escenario_ampliado_y_falla_del_taller PASSED  [ 83%]
+test_flujo_maximo.py::test_dataset_csv_de_escenarios PASSED              [100%]
+
+============================== 6 passed in 0.02s ===============================
