@@ -26,3 +26,6 @@ backend/almacen_local/
 # Paquetes locales de la fase AWS (no van al repositorio)
 ecoraee-cloud-aws-fase0/
 ecoraee-cloud-aws-fase0.zip
+
+# Sesiones locales de playwright-cli
+.playwright-cli/

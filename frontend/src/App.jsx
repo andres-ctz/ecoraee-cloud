@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api, getToken, setToken } from "./api";
 import { Cierre, EditarBorrar, Evidencias, Transferencias } from "./Extras";
 import Indicadores from "./Indicadores";
+import Landing from "./landing/Landing";
+import Acceso from "./landing/Acceso";
 
 // Qué ve cada rol (el backend vuelve a validar todo: esto solo ordena la interfaz)
 const VER_DISP = ["GENERADOR", "OPERADOR_CENTRO", "TECNICO_EVALUADOR", "COORDINADOR_LOGISTICO", "REACONDICIONADOR", "ADMINISTRADOR", "COMITE_ARQUITECTURA"];
@@ -21,29 +23,6 @@ function useAccion() {
   return [msg, ejecutar];
 }
 const Aviso = ({ msg }) => (msg?.text ? <p className={msg.ok ? "ok" : "error"}>{msg.text}</p> : null);
-
-function Login({ onLogin }) {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [msg, ejecutar] = useAccion();
-  const entrar = (e) => {
-    e.preventDefault();
-    ejecutar(async () => {
-      const r = await api("/auth/login", { method: "POST", form: { username: email, password } });
-      setToken(r.access_token);
-      onLogin(await api("/auth/me"));
-    }, "");
-  };
-  return (
-    <form className="login" onSubmit={entrar}>
-      <h2>EcoRAEE Cloud</h2>
-      <input type="email" placeholder="Correo" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      <input type="password" placeholder="Contraseña" value={password} onChange={(e) => setPassword(e.target.value)} required />
-      <button>Ingresar</button>
-      <Aviso msg={msg} />
-    </form>
-  );
-}
 
 function Detalle({ id, user, onCambio, onBorrado }) {
   const [t, setT] = useState(null);
@@ -272,15 +251,38 @@ function Red() {
   );
 }
 
+// Sin sesión: página principal (#/) o pantalla de acceso (#/ingresar). Sin dependencias de router.
+function usePantallaPublica() {
+  const leer = () => (window.location.hash === "#/ingresar" ? "acceso" : "inicio");
+  const [pantalla, setPantalla] = useState(leer);
+  useEffect(() => {
+    const cambio = () => setPantalla(leer());
+    window.addEventListener("hashchange", cambio);
+    return () => window.removeEventListener("hashchange", cambio);
+  }, []);
+  const ir = (p) => {
+    if (p === "acceso") window.location.hash = "#/ingresar";
+    else history.pushState("", document.title, window.location.pathname + window.location.search);
+    setPantalla(p);
+    window.scrollTo(0, 0);
+  };
+  return [pantalla, ir];
+}
+
 export default function App() {
   const [user, setUser] = useState(null);
+  const [pantalla, irA] = usePantallaPublica();
   const [cargando, setCargando] = useState(!!getToken());
   const [tab, setTab] = useState("dispositivos");
   useEffect(() => {
     if (getToken()) api("/auth/me").then(setUser).catch(() => setToken(null)).finally(() => setCargando(false));
   }, []);
   if (cargando) return <p style={{ padding: 20 }}>Cargando…</p>;
-  if (!user) return <Login onLogin={setUser} />;
+  if (!user) {
+    return pantalla === "acceso"
+      ? <Acceso onLogin={(u) => { setUser(u); irA("inicio"); }} onVolver={() => irA("inicio")} />
+      : <Landing onIngresar={() => irA("acceso")} />;
+  }
 
   const tabs = [];
   if (VER_IND.includes(user.rol)) tabs.push(["indicadores", "Indicadores"]);
