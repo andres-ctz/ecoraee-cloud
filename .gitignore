@@ -33,3 +33,6 @@ ecoraee-cloud-aws-fase0.zip
 # Respaldos de la base (pg_dump): pueden contener datos, no van al repositorio
 database/respaldo/salida/
 *.dump
+
+# Render del video de presentación
+docs/video/salida/
