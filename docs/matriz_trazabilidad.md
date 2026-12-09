@@ -75,7 +75,7 @@ está en [`plan_pruebas.md`](plan_pruebas.md) y el índice de archivos en
 | RF-AE-03 BPMN | `02_as_is.md`, `03_to_be.md` (Mermaid) | revisión | los documentos | 🟡 borrador |
 | RF-AE-04 Vistas de negocio, información, aplicaciones y tecnología | `03_to_be.md` | revisión | el documento | 🟡 vista tecnológica completa tras AWS |
 | RF-AE-05 Marco (TOGAF) y brechas | `01_marco_contexto_capacidades.md`, `04_brechas_roadmap_gobierno.md` | revisión | los documentos | 🟡 borrador |
-| RF-AE-06 Hoja de ruta y gobierno (ARB) | `04_brechas_roadmap_gobierno.md` | revisión | el documento | 🟡 borrador |
+| RF-AE-06 Hoja de ruta y gobierno (ARB) | `04_brechas_roadmap_gobierno.md`, `05_acta_arb.md` | revisión | el documento | 🟡 borrador |
 
 ## Integración (OE-INT)
 
