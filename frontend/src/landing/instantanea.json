@@ -1,0 +1,363 @@
+{
+ "totales": {
+  "dispositivos": 103,
+  "peso_kg": 589.62,
+  "cerrados": 7,
+  "organizaciones": 8,
+  "centros_activos": 7,
+  "lotes": 46,
+  "trazabilidad_cerrada_pct": 6.8
+ },
+ "por_estado": [
+  {
+   "estado": "REGISTRADO",
+   "nombre": "Registrado",
+   "cantidad": 20,
+   "peso_kg": 73.53
+  },
+  {
+   "estado": "RECOLECTADO",
+   "nombre": "Recolectado",
+   "cantidad": 63,
+   "peso_kg": 424.59
+  },
+  {
+   "estado": "EVALUADO",
+   "nombre": "Evaluado",
+   "cantidad": 3,
+   "peso_kg": 7.5
+  },
+  {
+   "estado": "REACONDICIONAMIENTO",
+   "nombre": "En reacondicionamiento",
+   "cantidad": 4,
+   "peso_kg": 18.5
+  },
+  {
+   "estado": "ASIGNADO",
+   "nombre": "Asignado a beneficiario",
+   "cantidad": 3,
+   "peso_kg": 7.5
+  },
+  {
+   "estado": "RECICLAJE",
+   "nombre": "En reciclaje",
+   "cantidad": 2,
+   "peso_kg": 10.5
+  },
+  {
+   "estado": "VALORIZADO",
+   "nombre": "Valorizado",
+   "cantidad": 0,
+   "peso_kg": 0
+  },
+  {
+   "estado": "DISPOSICION",
+   "nombre": "En disposición controlada",
+   "cantidad": 1,
+   "peso_kg": 9.0
+  },
+  {
+   "estado": "CERRADO",
+   "nombre": "Trazabilidad cerrada",
+   "cantidad": 7,
+   "peso_kg": 38.5
+  }
+ ],
+ "por_clasificacion": [
+  {
+   "clasificacion": "REUTILIZABLE",
+   "nombre": "Reutilizable",
+   "cantidad": 9
+  },
+  {
+   "clasificacion": "REPARABLE",
+   "nombre": "Reparable",
+   "cantidad": 3
+  },
+  {
+   "clasificacion": "RECICLABLE",
+   "nombre": "Reciclable",
+   "cantidad": 3
+  },
+  {
+   "clasificacion": "NO_RECUPERABLE",
+   "nombre": "No recuperable",
+   "cantidad": 5
+  }
+ ],
+ "por_categoria": [
+  {
+   "categoria": "Laptop",
+   "cantidad": 91,
+   "peso_kg": 506.62
+  },
+  {
+   "categoria": "Computadora de escritorio",
+   "cantidad": 2,
+   "peso_kg": 18.0
+  },
+  {
+   "categoria": "Monitor",
+   "cantidad": 2,
+   "peso_kg": 10.5
+  },
+  {
+   "categoria": "Impresora",
+   "cantidad": 2,
+   "peso_kg": 15.5
+  },
+  {
+   "categoria": "Teléfono móvil",
+   "cantidad": 2,
+   "peso_kg": 8.0
+  },
+  {
+   "categoria": "Tablet",
+   "cantidad": 2,
+   "peso_kg": 13.0
+  },
+  {
+   "categoria": "Equipo de red",
+   "cantidad": 2,
+   "peso_kg": 18.0
+  }
+ ],
+ "centros": [
+  {
+   "nombre": "Acopio Campus Norte",
+   "tipo": "ACOPIO",
+   "tipo_nombre": "Centro de acopio",
+   "capacidad_kg_periodo": 200.0
+  },
+  {
+   "nombre": "Acopio Campus Sur",
+   "tipo": "ACOPIO",
+   "tipo_nombre": "Centro de acopio",
+   "capacidad_kg_periodo": 150.0
+  },
+  {
+   "nombre": "Taller de Reacondicionamiento",
+   "tipo": "REACONDICIONAMIENTO",
+   "tipo_nombre": "Centro de reacondicionamiento",
+   "capacidad_kg_periodo": 70.0
+  },
+  {
+   "nombre": "Planta de Reciclaje Verde Andino",
+   "tipo": "RECICLAJE",
+   "tipo_nombre": "Gestor de reciclaje",
+   "capacidad_kg_periodo": 120.0
+  },
+  {
+   "nombre": "Disposición Controlada Demo",
+   "tipo": "DISPOSICION",
+   "tipo_nombre": "Disposición controlada",
+   "capacidad_kg_periodo": 80.0
+  },
+  {
+   "nombre": "Fundación Tecnología para Todos",
+   "tipo": "BENEFICIARIO",
+   "tipo_nombre": "Entidad beneficiaria",
+   "capacidad_kg_periodo": 40.0
+  },
+  {
+   "nombre": "Escuela Rural Los Pinos",
+   "tipo": "BENEFICIARIO",
+   "tipo_nombre": "Entidad beneficiaria",
+   "capacidad_kg_periodo": 25.0
+  }
+ ],
+ "tasas": {
+  "base_equipos_clasificados": 20,
+  "reutilizacion_pct": 60.0,
+  "reciclaje_pct": 15.0,
+  "disposicion_pct": 10.0,
+  "pendiente_pct": 15.0
+ },
+ "red": [
+  {
+   "escenario": "Escenario base",
+   "descripcion": "Capacidades iniciales de la red de recuperación",
+   "unidad": "KG",
+   "flujo_maximo": 105.0,
+   "aristas": [
+    {
+     "origen": "Acopio Campus Norte",
+     "destino": "Taller de Reacondicionamiento",
+     "capacidad": 40.0,
+     "flujo": 40.0,
+     "saturada": true,
+     "en_corte_minimo": false
+    },
+    {
+     "origen": "Acopio Campus Norte",
+     "destino": "Planta de Reciclaje Verde Andino",
+     "capacidad": 60.0,
+     "flujo": 25.0,
+     "saturada": false,
+     "en_corte_minimo": false
+    },
+    {
+     "origen": "Acopio Campus Sur",
+     "destino": "Taller de Reacondicionamiento",
+     "capacidad": 30.0,
+     "flujo": 20.0,
+     "saturada": false,
+     "en_corte_minimo": false
+    },
+    {
+     "origen": "Acopio Campus Sur",
+     "destino": "Planta de Reciclaje Verde Andino",
+     "capacidad": 50.0,
+     "flujo": 0.0,
+     "saturada": false,
+     "en_corte_minimo": false
+    },
+    {
+     "origen": "Acopio Campus Sur",
+     "destino": "Disposición Controlada Demo",
+     "capacidad": 20.0,
+     "flujo": 20.0,
+     "saturada": true,
+     "en_corte_minimo": true
+    },
+    {
+     "origen": "Taller de Reacondicionamiento",
+     "destino": "Fundación Tecnología para Todos",
+     "capacidad": 35.0,
+     "flujo": 35.0,
+     "saturada": true,
+     "en_corte_minimo": true
+    },
+    {
+     "origen": "Taller de Reacondicionamiento",
+     "destino": "Escuela Rural Los Pinos",
+     "capacidad": 25.0,
+     "flujo": 25.0,
+     "saturada": true,
+     "en_corte_minimo": true
+    },
+    {
+     "origen": "Planta de Reciclaje Verde Andino",
+     "destino": "Disposición Controlada Demo",
+     "capacidad": 25.0,
+     "flujo": 25.0,
+     "saturada": true,
+     "en_corte_minimo": true
+    }
+   ]
+  },
+  {
+   "escenario": "Escenario ampliado",
+   "descripcion": "Se amplían las capacidades que saturan el escenario base",
+   "unidad": "KG",
+   "flujo_maximo": 150.0,
+   "aristas": [
+    {
+     "origen": "Acopio Campus Sur",
+     "destino": "Taller de Reacondicionamiento",
+     "capacidad": 30.0,
+     "flujo": 30.0,
+     "saturada": true,
+     "en_corte_minimo": true
+    },
+    {
+     "origen": "Acopio Campus Norte",
+     "destino": "Taller de Reacondicionamiento",
+     "capacidad": 40.0,
+     "flujo": 40.0,
+     "saturada": true,
+     "en_corte_minimo": true
+    },
+    {
+     "origen": "Acopio Campus Sur",
+     "destino": "Planta de Reciclaje Verde Andino",
+     "capacidad": 50.0,
+     "flujo": 0.0,
+     "saturada": false,
+     "en_corte_minimo": false
+    },
+    {
+     "origen": "Acopio Campus Norte",
+     "destino": "Planta de Reciclaje Verde Andino",
+     "capacidad": 60.0,
+     "flujo": 60.0,
+     "saturada": true,
+     "en_corte_minimo": false
+    },
+    {
+     "origen": "Planta de Reciclaje Verde Andino",
+     "destino": "Disposición Controlada Demo",
+     "capacidad": 60.0,
+     "flujo": 60.0,
+     "saturada": true,
+     "en_corte_minimo": true
+    },
+    {
+     "origen": "Acopio Campus Sur",
+     "destino": "Disposición Controlada Demo",
+     "capacidad": 20.0,
+     "flujo": 20.0,
+     "saturada": true,
+     "en_corte_minimo": true
+    },
+    {
+     "origen": "Taller de Reacondicionamiento",
+     "destino": "Fundación Tecnología para Todos",
+     "capacidad": 50.0,
+     "flujo": 50.0,
+     "saturada": true,
+     "en_corte_minimo": false
+    },
+    {
+     "origen": "Taller de Reacondicionamiento",
+     "destino": "Escuela Rural Los Pinos",
+     "capacidad": 40.0,
+     "flujo": 20.0,
+     "saturada": false,
+     "en_corte_minimo": false
+    }
+   ]
+  },
+  {
+   "escenario": "Falla del taller",
+   "descripcion": "El taller de reacondicionamiento queda fuera de servicio",
+   "unidad": "KG",
+   "flujo_maximo": 45.0,
+   "aristas": [
+    {
+     "origen": "Acopio Campus Sur",
+     "destino": "Planta de Reciclaje Verde Andino",
+     "capacidad": 50.0,
+     "flujo": 0.0,
+     "saturada": false,
+     "en_corte_minimo": false
+    },
+    {
+     "origen": "Acopio Campus Norte",
+     "destino": "Planta de Reciclaje Verde Andino",
+     "capacidad": 60.0,
+     "flujo": 25.0,
+     "saturada": false,
+     "en_corte_minimo": false
+    },
+    {
+     "origen": "Planta de Reciclaje Verde Andino",
+     "destino": "Disposición Controlada Demo",
+     "capacidad": 25.0,
+     "flujo": 25.0,
+     "saturada": true,
+     "en_corte_minimo": true
+    },
+    {
+     "origen": "Acopio Campus Sur",
+     "destino": "Disposición Controlada Demo",
+     "capacidad": 20.0,
+     "flujo": 20.0,
+     "saturada": true,
+     "en_corte_minimo": true
+    }
+   ]
+  }
+ ]
+}

@@ -12,11 +12,11 @@ comentarios, los nombres y los commits van **en español**.
 | `database/init/` | `01_ddl` (tablas), `02_catalogos`, `03_funciones` (`fn_cambiar_estado`), `04_datos_demo`, `05_escenarios` (red), `06_reglas` (triggers RN-02..RN-08, auditoría), `07_*` en adelante para cambios nuevos. |
 | `database/tests/` | Pruebas SQL (`01_verificacion.sql`, `02_reglas.sql`, esta última en transacción revertida). |
 | `backend/app/` | `main.py` (app, CORS, manejo de errores de la base), `db.py` (pool), `deps.py` (JWT y `require_roles`), `config.py` (lee `../.env`), `schemas.py` (Pydantic), `security.py`, `storage.py` (evidencias local/S3). |
-| `backend/app/routers/` | `auth`, `catalogos`, `dispositivos` (lotes, trazabilidad, `/indicadores/resumen`), `indicadores` (`/indicadores/detalle`), `red` (flujo máximo), `evidencias`, `transferencias`. |
+| `backend/app/routers/` | `auth`, `catalogos`, `dispositivos` (lotes, trazabilidad, `/indicadores/resumen`), `indicadores` (`/indicadores/detalle`), `red` (flujo máximo), `evidencias`, `transferencias`, `publico` (`/publico/resumen`, sin auth, solo agregados). |
 | `backend/tests/` | Pytest contra la base local real (`conftest.py`: fixtures `client`, `h` con cabeceras por rol, `lote_recibido`). |
 | `backend/scripts/set_demo_passwords.py` | Fija la contraseña de los usuarios `@demo.local`. |
 | `math/` | `flujo_maximo.py` (Edmonds-Karp + corte mínimo) y sus pruebas; el router `red` lo importa por ruta. |
-| `frontend/src/` | `App.jsx` (login, pestañas, dispositivos, lotes, red), `Indicadores.jsx` (dashboard), `Extras.jsx` (evidencias, cierre, transferencias), `api.js` (cliente fetch con token), `styles.css`. |
+| `frontend/src/` | `App.jsx` (login, pestañas, dispositivos, lotes, red), `Indicadores.jsx` (dashboard), `Extras.jsx` (evidencias, cierre, transferencias), `api.js` (cliente fetch con token), `ui.jsx` (piezas compartidas), `sistema.css` (estilos del sistema), `styles.css` (base global). `landing/`: página principal pública y acceso (GSAP, estilos aislados bajo `.lp` en `landing.css`). |
 
 ## Levantar el entorno
 
@@ -67,6 +67,7 @@ no la reinician: no asumas conteos exactos, compara totales entre endpoints o us
 - No cambiar rutas ni formas de respuesta existentes; solo agregar.
 - Sin dependencias nuevas salvo necesidad real. Solo datos sintéticos (`@demo.local`, organizaciones "(demo)").
 - Nunca tocar `.env`, claves ni credenciales. En AWS, S3 se usa con el rol IAM de la instancia.
-- Frontend: componentes funcionales, `api()` de `api.js`, mensajes con `useAccion`/`Aviso`, clases
-  CSS existentes (`cards`/`card`, `barra`, `panel`, `fila`, `tr.corte`, `ok`/`error`).
+- Frontend: componentes funcionales, `api()` de `api.js`, piezas de `ui.jsx` (`useAccion`/`Aviso`, `Encabezado`,
+  `Campo`, `Estado`, `Archivo`, `Vacio`, `Cargando`) y clases de `sistema.css` (`superficie`, `tabla`, `fila`, `chip-*`,
+  `boton boton-primario|boton-suave`, `aviso ok|error`). Todo el sistema vive bajo `.lp.sis`; diseño en `DESIGN.md`.
 - Git: ramas `feature/...`, commits pequeños con mensaje en español.

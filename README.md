@@ -93,6 +93,7 @@ uvicorn app.main:app --reload
 | GET    | `/dispositivos`, `/lotes`, `.../trazabilidad` | Todos menos la entidad beneficiaria (el generador solo ve lo suyo) |
 | GET    | `/indicadores/resumen`                | Admin, Coordinador, Operador, Técnico, Comité |
 | GET    | `/indicadores/detalle` (dashboard)    | Admin, Coordinador, Operador, Técnico, Comité |
+| GET    | `/publico/resumen` (página principal) | Público, sin autenticación: solo agregados, sin datos personales |
 
 ## Frontend (React + Vite)
 
@@ -105,7 +106,10 @@ npm run dev          # http://localhost:5173
 ```
 
 Si tu API no corre en el puerto 8000, crea `frontend/.env.local` con `VITE_API_URL=http://localhost:PUERTO`.
-Ingresa con un correo demo (ver tabla de usuarios) y la contraseña que definiste en `DEMO_PASSWORD`.
+Sin sesión se muestra la **página principal** (neofuturismo + vidrio líquido, con carruseles y gráficos animados
+alimentados en vivo por `GET /publico/resumen`; si la API no responde muestra una instantánea etiquetada).
+El botón **Ingresar** abre la pantalla de acceso (`#/ingresar`): entra con un correo demo (ver tabla de usuarios)
+y la contraseña que definiste en `DEMO_PASSWORD`. Código en `frontend/src/landing/`; animaciones con GSAP.
 
 ## Evidencias, transferencias y cierre (etapa 6)
 

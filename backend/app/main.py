@@ -8,7 +8,7 @@ from fastapi.responses import JSONResponse
 
 from .config import settings
 from .db import pool
-from .routers import auth, catalogos, dispositivos, evidencias, indicadores, red, transferencias
+from .routers import auth, catalogos, dispositivos, evidencias, indicadores, publico, red, transferencias
 
 
 @asynccontextmanager
@@ -34,6 +34,7 @@ app.include_router(indicadores.router)
 app.include_router(red.router)
 app.include_router(evidencias.router)
 app.include_router(transferencias.router)
+app.include_router(publico.router)
 
 
 @app.get("/health", tags=["Sistema"])

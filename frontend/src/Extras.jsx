@@ -1,19 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, apiBlob } from "./api";
+import { Icono } from "./landing/Iconos";
+import { Archivo, Aviso, Campo, Encabezado, Estado, Vacio, fecha, num, useAccion } from "./ui";
 
 const PROPOSITOS = { TECNICO_EVALUADOR: ["EVALUACION"], OPERADOR_CENTRO: ["RECEPCION"], COORDINADOR_LOGISTICO: ["CIERRE"], ADMINISTRADOR: ["RECEPCION", "EVALUACION", "CIERRE"] };
+const NOMBRE_PROPOSITO = { RECEPCION: "Recepción", EVALUACION: "Evaluación", CIERRE: "Cierre", TRANSFERENCIA: "Transferencia" };
 const DESTINO = { ASIGNADO: "BENEFICIARIO", VALORIZADO: "RECICLAJE", DISPOSICION: "DISPOSICION" };
-const fecha = (s) => (s ? new Date(s).toLocaleString() : "—");
-
-function useAccion() {
-  const [msg, setMsg] = useState(null);
-  const ejecutar = async (fn, okText) => {
-    try { await fn(); setMsg({ ok: true, text: okText }); return true; }
-    catch (e) { setMsg({ ok: false, text: e.message }); return false; }
-  };
-  return [msg, ejecutar];
-}
-const Aviso = ({ msg }) => (msg?.text ? <p className={msg.ok ? "ok" : "error"}>{msg.text}</p> : null);
 
 export function Evidencias({ dispositivoId, user, onCambio }) {
   const [lista, setLista] = useState([]);
@@ -33,44 +25,53 @@ export function Evidencias({ dispositivoId, user, onCambio }) {
   }, "Evidencia subida");
   const ver = (e) => ejecutar(async () => {
     const { url } = await api(`/evidencias/${e.id}/acceso`);   // S3: URL prefirmada; local: ruta de la API
-    setVista({ url: url.startsWith("http") ? url : await apiBlob(url), pdf: e.nombre_archivo.toLowerCase().endsWith(".pdf") });
+    setVista({ id: e.id, url: url.startsWith("http") ? url : await apiBlob(url), pdf: e.nombre_archivo.toLowerCase().endsWith(".pdf") });
   }, "");
   const eliminar = (e) => window.confirm(`¿Eliminar «${e.nombre_archivo}»?`) && ejecutar(async () => {
     await api(`/evidencias/${e.id}`, { method: "DELETE" }); setVista(null); cargar(); onCambio?.();
   }, "Evidencia eliminada");
   return (
-    <>
-      <h4>Evidencias</h4>
-      {lista.length === 0 ? <p>Sin evidencias.</p> : (
-        <table>
-          <thead><tr><th>Archivo</th><th>Propósito</th><th>Subida por</th><th>Fecha</th><th></th></tr></thead>
-          <tbody>
-            {lista.map((e) => (
-              <tr key={e.id} style={{ cursor: "default" }}>
-                <td>{e.nombre_archivo}</td><td>{e.proposito}</td><td>{e.subida_por}</td><td>{fecha(e.subida_en)}</td>
-                <td>
-                  <button className="sec" onClick={() => ver(e)}>Ver</button>{" "}
-                  {(user.rol === "ADMINISTRADOR" || e.subida_por_id === user.id) && <button className="sec" onClick={() => eliminar(e)}>Eliminar</button>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <section className="bloque">
+      <h3>Evidencias</h3>
+      {lista.length === 0 ? <Vacio>Este equipo aún no tiene evidencias. Las fotos o actas que se suban aquí respaldan cada etapa del ciclo.</Vacio> : (
+        <ul className="evidencias">
+          {lista.map((e) => (
+            <li key={e.id} className={vista?.id === e.id ? "activa" : ""}>
+              <div>
+                <b>{e.nombre_archivo}</b>
+                <small>{NOMBRE_PROPOSITO[e.proposito] || e.proposito} · {e.subida_por} · {fecha(e.subida_en)}</small>
+              </div>
+              <span className="acciones-fila">
+                <button className="boton-icono" onClick={() => ver(e)} aria-label={`Ver ${e.nombre_archivo}`}><Icono nombre="ver" size={18} /></button>
+                {(user.rol === "ADMINISTRADOR" || e.subida_por_id === user.id) && (
+                  <button className="boton-icono peligro" onClick={() => eliminar(e)} aria-label={`Eliminar ${e.nombre_archivo}`}><Icono nombre="borrar" size={18} /></button>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
-      {vista && (vista.pdf
-        ? <iframe title="evidencia" src={vista.url} style={{ width: "100%", height: 420, border: "1px solid #dcdce2" }} />
-        : <img alt="evidencia" src={vista.url} style={{ maxWidth: "100%", maxHeight: 420, marginTop: 8 }} />)}
+      {vista && (
+        <div className="vista-evidencia">
+          {vista.pdf ? <iframe title="Evidencia" src={vista.url} /> : <img alt="Evidencia seleccionada" src={vista.url} />}
+          <button className="boton boton-suave boton-chico" onClick={() => setVista(null)}><Icono nombre="cerrar" size={16} />Cerrar vista</button>
+        </div>
+      )}
       {permitidos.length > 0 && (
         <div className="fila">
-          <input key={clave} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setArchivo(e.target.files[0] || null)} />
+          <Archivo key={clave} texto="Elegir archivo" nombre={archivo?.name} onArchivo={setArchivo} />
           {permitidos.length > 1 && (
-            <select value={prop || permitidos[0]} onChange={(e) => setProp(e.target.value)}>{permitidos.map((p) => <option key={p}>{p}</option>)}</select>
+            <Campo etiqueta="Propósito" className="campo-linea">
+              <select value={prop || permitidos[0]} onChange={(e) => setProp(e.target.value)}>
+                {permitidos.map((p) => <option key={p} value={p}>{NOMBRE_PROPOSITO[p]}</option>)}
+              </select>
+            </Campo>
           )}
-          <button disabled={!archivo} onClick={subir}>Subir evidencia</button>
+          <button className="boton boton-primario boton-chico" disabled={!archivo} onClick={subir}>Subir evidencia</button>
         </div>
       )}
       <Aviso msg={msg} />
-    </>
+    </section>
   );
 }
 
@@ -87,17 +88,20 @@ export function EditarBorrar({ d, user, onCambio, onBorrado }) {
     await api(`/dispositivos/${d.id}`, { method: "DELETE" }); onBorrado();
   }, "");
   return (
-    <>
-      <h4>Corregir o eliminar (solo mientras esté REGISTRADO)</h4>
+    <section className="bloque">
+      <h3>Corregir datos</h3>
+      <p className="bloque-nota">Solo mientras el equipo siga en estado Registrado.</p>
+      <div className="rejilla-campos">
+        <Campo etiqueta="N.º de serie"><input value={f.numero_serie} onChange={(e) => setF({ ...f, numero_serie: e.target.value })} /></Campo>
+        <Campo etiqueta="Modelo"><input value={f.modelo} onChange={(e) => setF({ ...f, modelo: e.target.value })} /></Campo>
+        <Campo etiqueta="Peso (kg)"><input type="number" min="0.01" step="0.01" value={f.peso_kg} onChange={(e) => setF({ ...f, peso_kg: e.target.value })} /></Campo>
+      </div>
       <div className="fila">
-        <input placeholder="N.º de serie" value={f.numero_serie} onChange={(e) => setF({ ...f, numero_serie: e.target.value })} />
-        <input placeholder="Modelo" value={f.modelo} onChange={(e) => setF({ ...f, modelo: e.target.value })} />
-        <input type="number" min="0.01" step="0.01" style={{ width: 90 }} value={f.peso_kg} onChange={(e) => setF({ ...f, peso_kg: e.target.value })} />
-        <button onClick={guardar}>Guardar cambios</button>
-        <button className="sec" onClick={eliminar}>Eliminar equipo</button>
+        <button className="boton boton-primario boton-chico" onClick={guardar}>Guardar cambios</button>
+        <button className="boton boton-peligro boton-chico" onClick={eliminar}><Icono nombre="borrar" size={18} />Eliminar equipo</button>
       </div>
       <Aviso msg={msg} />
-    </>
+    </section>
   );
 }
 
@@ -119,16 +123,23 @@ export function Cierre({ d, user, onCambio, version }) {
     onCambio();
   }, "Trazabilidad cerrada");
   return (
-    <>
-      <h4>Cerrar trazabilidad</h4>
-      <p>Requiere destino final y una evidencia con propósito CIERRE (súbela abajo).</p>
-      <div className="fila">
-        <select value={centro} onChange={(e) => setCentro(e.target.value)}><option value="">Destino final…</option>{centros.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select>
-        <select value={ev} onChange={(e) => setEv(e.target.value)}><option value="">Evidencia de cierre…</option>{evs.map((e) => <option key={e.id} value={e.id}>{e.nombre_archivo}</option>)}</select>
-        <button disabled={!centro || !ev} onClick={cerrar}>Cerrar trazabilidad</button>
+    <section className="bloque">
+      <h3>Cerrar trazabilidad</h3>
+      <p className="bloque-nota">Requiere el destino final y una evidencia con propósito Cierre (súbela en Evidencias).</p>
+      <div className="rejilla-campos">
+        <Campo etiqueta="Destino final">
+          <select value={centro} onChange={(e) => setCentro(e.target.value)}><option value="">Elige un centro…</option>{centros.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</select>
+        </Campo>
+        <Campo etiqueta="Evidencia de cierre">
+          <select value={ev} onChange={(e) => setEv(e.target.value)}>
+            <option value="">{evs.length ? "Elige una evidencia…" : "Aún no hay evidencias de cierre"}</option>
+            {evs.map((e) => <option key={e.id} value={e.id}>{e.nombre_archivo}</option>)}
+          </select>
+        </Campo>
       </div>
+      <button className="boton boton-primario boton-chico" disabled={!centro || !ev} onClick={cerrar}>Cerrar trazabilidad</button>
       <Aviso msg={msg} />
-    </>
+    </section>
   );
 }
 
@@ -158,39 +169,69 @@ export function Transferencias() {
     await api(`/transferencias/${t.id}/ejecutar`, { method: "POST" }); cargar(); cargarEquipos();
   }, `Transferencia ${t.id} ejecutada: los equipos cambiaron de centro`);
   const opciones = (ph) => <><option value="">{ph}</option>{centros.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}</>;
+  const pesoSel = equipos.filter((e) => sel.includes(e.id)).reduce((s, e) => s + Number(e.peso_kg), 0);
   return (
     <>
-      <div className="panel">
-        <h3>Nueva transferencia</h3>
-        <div className="fila">
-          <select value={origen} onChange={(e) => setOrigen(e.target.value)}>{opciones("Centro de origen…")}</select>
-          <select value={destino} onChange={(e) => setDestino(e.target.value)}>{opciones("Centro de destino…")}</select>
-          <button disabled={!origen || !destino || sel.length === 0} onClick={crear}>Crear con {sel.length} equipo(s)</button>
+      <Encabezado titulo="Transferencias">
+        Mueve equipos entre centros. Cada transferencia necesita un acta antes de ejecutarse.
+      </Encabezado>
+      <section className="superficie">
+        <h2>Nueva transferencia</h2>
+        <div className="ruta-centros">
+          <Campo etiqueta="Centro de origen"><select value={origen} onChange={(e) => setOrigen(e.target.value)}>{opciones("Elige el origen…")}</select></Campo>
+          <Icono nombre="flecha" size={22} className="ruta-flecha" />
+          <Campo etiqueta="Centro de destino"><select value={destino} onChange={(e) => setDestino(e.target.value)}>{opciones("Elige el destino…")}</select></Campo>
         </div>
-        {origen && equipos.length === 0 && <p>No hay equipos en ese centro.</p>}
-        {equipos.map((e) => (
-          <label key={e.id} style={{ display: "block", fontSize: ".9rem" }}>
-            <input type="checkbox" checked={sel.includes(e.id)} onChange={() => alternar(e.id)} /> #{e.id} · {e.categoria} {e.marca} · {e.numero_serie || "sin serie"} · {e.peso_kg} kg · {e.estado}
-          </label>
-        ))}
-      </div>
+        {origen && equipos.length === 0 && <Vacio>No hay equipos en ese centro. Elige otro origen.</Vacio>}
+        {equipos.length > 0 && (
+          <fieldset className="seleccion">
+            <legend>Equipos en el centro de origen</legend>
+            <div className="seleccion-lista">
+              {equipos.map((e) => (
+                <label key={e.id} className={sel.includes(e.id) ? "on" : ""}>
+                  <input type="checkbox" checked={sel.includes(e.id)} onChange={() => alternar(e.id)} />
+                  <span className="sel-nombre">#{e.id} · {e.categoria} {e.marca}<small>{e.numero_serie || "Sin serie"}</small></span>
+                  <span className="sel-peso">{num(e.peso_kg, 2)} kg</span>
+                  <Estado estado={e.estado} />
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
+        <div className="fila fila-fin">
+          {sel.length > 0 && <span className="resumen-sel">{sel.length} equipo(s) · {num(pesoSel, 2)} kg</span>}
+          <button className="boton boton-primario boton-chico" disabled={!origen || !destino || sel.length === 0} onClick={crear}>
+            <Icono nombre="transferir" size={18} />Crear transferencia
+          </button>
+        </div>
+      </section>
       <Aviso msg={msg} />
-      <table>
-        <thead><tr><th>#</th><th>Origen → destino</th><th>Estado</th><th>Equipos</th><th>kg</th><th>Actas</th><th></th></tr></thead>
-        <tbody>
-          {lista.map((t) => (
-            <tr key={t.id} style={{ cursor: "default" }}>
-              <td>{t.id}</td><td>{t.origen} → {t.destino}</td><td>{t.estado}</td><td>{t.equipos}</td><td>{Number(t.peso_kg).toFixed(2)}</td><td>{t.evidencias}</td>
-              <td>{t.estado === "PENDIENTE" && (
-                <>
-                  <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => subirActa(t, e.target.files[0])} />{" "}
-                  <button disabled={t.evidencias === 0} onClick={() => ejecutarT(t)}>Ejecutar</button>
-                </>
-              )}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <section className="superficie superficie-tabla">
+        <h2>Historial</h2>
+        {lista.length === 0 ? <Vacio>Aún no hay transferencias registradas.</Vacio> : (
+          <div className="tabla-marco">
+            <table className="tabla">
+              <thead><tr><th>#</th><th>Origen → destino</th><th>Estado</th><th className="num">Equipos</th><th className="num">kg</th><th className="num">Actas</th><th><span className="sr">Acciones</span></th></tr></thead>
+              <tbody>
+                {lista.map((t) => (
+                  <tr key={t.id}>
+                    <td className="num">{t.id}</td><td>{t.origen} <span className="tenue">→</span> {t.destino}</td>
+                    <td><span className={`chip ${t.estado === "PENDIENTE" ? "chip-oro" : "chip-verde"}`}>{t.estado === "PENDIENTE" ? "Pendiente" : t.estado[0] + t.estado.slice(1).toLowerCase()}</span></td>
+                    <td className="num">{t.equipos}</td><td className="num">{num(t.peso_kg, 2)}</td><td className="num">{t.evidencias}</td>
+                    <td>{t.estado === "PENDIENTE" && (
+                      <span className="acciones-fila">
+                        <Archivo texto="Subir acta" onArchivo={(f) => subirActa(t, f)} />
+                        <button className="boton boton-primario boton-chico" disabled={t.evidencias === 0} onClick={() => ejecutarT(t)}
+                          title={t.evidencias === 0 ? "Sube el acta antes de ejecutar" : undefined}>Ejecutar</button>
+                      </span>
+                    )}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </>
   );
 }
