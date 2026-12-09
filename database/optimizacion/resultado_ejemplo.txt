@@ -1,0 +1,69 @@
+Timing is off.
+BEGIN
+DROP INDEX
+DROP INDEX
+DROP INDEX
+DROP INDEX
+INSERT 0 100000
+INSERT 0 500000
+ANALYZE
+ANALYZE
+ANALYZE
+ dispositivos | cambios_de_estado | registros_auditoria 
+--------------+-------------------+---------------------
+       100103 |            500243 |              100338
+
+CREATE TABLE
+CREATE FUNCTION
+CREATE TABLE
+INSERT 0 3
+DO
+
+=== Q1 SIN índice (plan completo) ===
+                                                            QUERY PLAN                                                             
+-----------------------------------------------------------------------------------------------------------------------------------
+ Gather Merge  (cost=9290.47..9290.93 rows=4 width=58) (actual time=11.176..14.339 rows=5 loops=1)
+   Workers Planned: 2
+   Workers Launched: 2
+   Buffers: shared hit=5759
+   ->  Sort  (cost=8290.44..8290.45 rows=2 width=58) (actual time=8.904..8.905 rows=2 loops=3)
+         Sort Key: cambiado_en
+         Sort Method: quicksort  Memory: 25kB
+         Buffers: shared hit=5759
+         Worker 0:  Sort Method: quicksort  Memory: 25kB
+         Worker 1:  Sort Method: quicksort  Memory: 25kB
+         ->  Parallel Seq Scan on historial_estado  (cost=0.00..8290.43 rows=2 width=58) (actual time=4.610..8.870 rows=2 loops=3)
+               Filter: (dispositivo_id = 200121)
+               Rows Removed by Filter: 166746
+               Buffers: shared hit=5685
+ Planning Time: 0.032 ms
+ Execution Time: 14.349 ms
+
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+CREATE INDEX
+ANALYZE
+ANALYZE
+ANALYZE
+DO
+
+=== Q1 CON índice (plan completo) ===
+                                                                    QUERY PLAN                                                                     
+---------------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using ix_historial_dispositivo_fecha on historial_estado  (cost=0.42..24.12 rows=5 width=58) (actual time=0.004..0.008 rows=5 loops=1)
+   Index Cond: (dispositivo_id = 200121)
+   Buffers: shared hit=8
+ Planning Time: 0.045 ms
+ Execution Time: 0.018 ms
+
+
+=== Comparación antes / después (mediana de 7 ejecuciones) ===
+               consulta                | plan_antes |   plan_despues    | costo_antes | costo_despues | bloques_antes | bloques_despues | ms_antes | ms_despues | veces_mas_rapida 
+---------------------------------------+------------+-------------------+-------------+---------------+---------------+-----------------+----------+------------+------------------
+ Q1 Historial de un equipo             | Seq Scan   | Index Scan        |      9290.9 |          24.1 |          5759 |               8 |   14.178 |      0.010 |           1417.8
+ Q2 Inventario de un centro por estado | Seq Scan   | Bitmap Index Scan |      2844.5 |        1458.1 |          1335 |            1193 |    6.481 |      0.647 |             10.0
+ Q3 Auditoría de un registro           | Seq Scan   | Index Scan        |      7420.1 |           8.4 |          5915 |               4 |   13.650 |      0.007 |           1950.0
+
+ROLLBACK
+Transacción revertida: la base demo quedó como estaba.
