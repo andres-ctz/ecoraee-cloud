@@ -75,6 +75,26 @@ export default function RedFlujo({ red, centros, detalle = false }) {
     gsap.from(".arista-flujo", { strokeWidth: 0, duration: 1.1, ease: "expo.out", stagger: 0.05 });
   }, { scope: ref, dependencies: [sel, modo], revertOnUpdate: true });
 
+  // Etiquetas: cada una prueba varios puntos de su curva y toma el primero que no choca con otra ni con un nodo
+  const etiquetas = useMemo(() => {
+    if (!esc) return [];
+    const { medio } = MODOS[modo];
+    const nodos = Object.values(pos);
+    const puestas = [];
+    return esc.aristas.map((a) => {
+      const p = pos[a.origen], q = pos[a.destino];
+      if (!p || !q) return [0, 0];
+      const { pts } = curva(p, q, modo);
+      const libre = ([x, y]) =>
+        puestas.every(([u, v]) => Math.abs(u - x) > 74 || Math.abs(v - y) > 32) &&
+        nodos.every((n) => Math.abs(n.x - x) > medio + 38 || Math.abs(n.y - y) > 36);
+      const opciones = [0.7, 0.5, 0.3, 0.82, 0.6, 0.4, 0.2].map((t) => enCurva(pts, t));
+      const elegida = opciones.find(libre) || opciones[0];
+      puestas.push(elegida);
+      return elegida;
+    });
+  }, [esc, pos, modo]);
+
   if (!esc) return <p className="red-vacia">Aún no hay cálculos de flujo guardados en la base.</p>;
   const saturadas = esc.aristas.filter((a) => a.saturada);
   const corte = esc.aristas.filter((a) => a.en_corte_minimo);
@@ -115,24 +135,25 @@ export default function RedFlujo({ red, centros, detalle = false }) {
           {esc.aristas.map((a, i) => {
             const p = pos[a.origen], q = pos[a.destino];
             if (!p || !q) return null;
-            const { d, pts } = curva(p, q, modo);
+            const { d } = curva(p, q, modo);
             const ancho = 4 + (Number(a.capacidad) / maxCap) * 12;
             const anchoFlujo = Number(a.capacidad) ? ancho * (Number(a.flujo) / Number(a.capacidad)) : 0;
-            const [ex, ey] = enCurva(pts, 0.7);
             return (
               <g key={i} className={`arista ${a.saturada ? "saturada" : ""} ${a.en_corte_minimo ? "en-corte" : ""}`}>
                 {a.en_corte_minimo && <path d={d} className="arista-corte" strokeWidth={ancho + 12} />}
                 <path d={d} className="arista-pista" strokeWidth={ancho} />
                 {anchoFlujo > 0 && <path d={d} className="arista-flujo" strokeWidth={Math.max(2.5, anchoFlujo)} />}
-                {modo === "horizontal" && (
-                  <g transform={`translate(${ex} ${ey})`} className="arista-etiqueta">
-                    <rect x="-34" y="-14" width="68" height="28" rx="14" />
-                    <text textAnchor="middle" dy="5">{fmt(a.flujo)}/{fmt(a.capacidad)}</text>
-                  </g>
-                )}
               </g>
             );
           })}
+          {/* Etiquetas en una capa propia, por encima de todas las conexiones */}
+          {modo === "horizontal" && esc.aristas.map((a, i) => pos[a.origen] && pos[a.destino] && (
+            <g key={`e${i}`} transform={`translate(${etiquetas[i][0]} ${etiquetas[i][1]})`}
+              className={`arista-etiqueta ${a.saturada ? "saturada" : ""} ${a.en_corte_minimo ? "en-corte" : ""}`}>
+              <rect x="-34" y="-14" width="68" height="28" rx="14" />
+              <text textAnchor="middle" dy="5">{fmt(a.flujo)}/{fmt(a.capacidad)}</text>
+            </g>
+          ))}
         </svg>
         {Object.entries(pos).map(([nombre, p]) => (
           <div key={nombre} className={`nodo nodo-${(p.tipo || "").toLowerCase()}`}

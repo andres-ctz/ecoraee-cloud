@@ -328,7 +328,7 @@ html:has(.lp) { scroll-behavior: smooth; scroll-padding-top: 96px; scrollbar-col
 .lp .arista-corte { fill: none; stroke: var(--oro); stroke-opacity: 0.42; stroke-linecap: round; }
 .lp .arista-etiqueta rect { fill: #fff; stroke: rgba(13, 36, 32, 0.12); }
 .lp .arista-etiqueta text { font: 700 15px var(--texto); fill: var(--tinta); font-variant-numeric: tabular-nums; }
-.lp .en-corte .arista-etiqueta rect { fill: #fbf1d3; stroke: var(--oro); }
+.lp .arista-etiqueta.en-corte rect { fill: #fbf1d3; stroke: var(--oro); }
 @keyframes fluir { to { stroke-dashoffset: -26; } }
 @media (prefers-reduced-motion: reduce) { .lp .arista-flujo, .lp .estado-datos.vivo i { animation: none; } }
 .lp .nodo { position: absolute; transform: translate(-50%, -50%); width: 18.4%; padding: 10px 12px; border-radius: 18px;

@@ -210,7 +210,7 @@ html:has(.sis) { scrollbar-color: rgba(13, 36, 32, 0.3) transparent; }
 .lp .escenario-dato { display: grid; font-size: 0.82rem; color: var(--tinta-60); line-height: 1.3; }
 .lp .escenario-dato b { font: 600 1.5rem/1.1 var(--display); color: var(--tinta); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .lp .red-incrustada .red { max-width: none; grid-template-columns: 300px minmax(0, 1fr); gap: 36px; }
-.lp .red-incrustada .red-panel { top: calc(var(--barra) + 24px); }
+.lp .red-incrustada .red-panel { position: static; }
 .lp .red-incrustada .red-aristas-detalle { grid-column: 1 / -1; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-top: 8px; }
 .lp .red-incrustada .red-aristas li:not(.en-corte) { background: var(--porcelana); }
 .lp .red-incrustada .nodo { box-shadow: inset 0 0 0 1px var(--linea), 0 10px 22px -16px rgba(13, 36, 32, 0.45); }
