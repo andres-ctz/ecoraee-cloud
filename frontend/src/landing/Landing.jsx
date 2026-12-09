@@ -3,7 +3,7 @@ import { useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import Anillo from "./Anillo";
+import Anillo, { Banda } from "./Anillo";
 import Carrusel from "./Carrusel";
 import RedFlujo from "./RedFlujo";
 import { Barras, Cifra, Columnas, Medidor, Waffle } from "./Graficos";
@@ -101,18 +101,28 @@ function diapositivasImpacto(d) {
 }
 
 function tarjetasRed(d) {
-  return (d.centros || []).map((c) => ({
-    id: c.nombre, pestana: c.nombre, render: () => (
-      <article className={`tarjeta vidrio tipo-${c.tipo.toLowerCase()}`}>
-        <div className="tarjeta-cabeza">
-          <span className="tarjeta-icono"><Icono nombre={c.tipo} size={22} /></span>
-          <span className="tarjeta-tipo">{c.tipo_nombre}</span>
-        </div>
-        <h3>{c.nombre}</h3>
-        <p>{ROL_CENTRO[c.tipo]}</p>
-        <p className="tarjeta-cap">{Number(c.capacidad_kg_periodo) > 0
-          ? <><b>{fmt(c.capacidad_kg_periodo)}</b> kg por periodo</> : <b>Destino final</b>}</p>
-      </article>) }));
+  const centros = d.centros || [];
+  const maxCap = Math.max(1, ...centros.map((c) => Number(c.capacidad_kg_periodo)));
+  return centros.map((c) => {
+    const cap = Number(c.capacidad_kg_periodo);
+    return {
+      id: c.nombre, pestana: c.nombre, render: () => (
+        <article className={`tarjeta tipo-${c.tipo.toLowerCase()}`}>
+          <h3>{c.nombre}</h3>
+          <p>{ROL_CENTRO[c.tipo]}</p>
+          <div className="tarjeta-cap">
+            {cap > 0 ? (
+              <>
+                <p><b>{fmt(cap)}</b> kg por periodo</p>
+                <div className="cap-pista" role="img" aria-label={`${Math.round((100 * cap) / maxCap)} % de la capacidad del centro más grande`}>
+                  <div className="cap-relleno" style={{ width: `${(100 * cap) / maxCap}%` }} />
+                </div>
+              </>
+            ) : <p><b>Destino final</b> sin capacidad de paso</p>}
+          </div>
+          <span className="tarjeta-tipo"><Icono nombre={c.tipo} size={18} />{c.tipo_nombre}</span>
+        </article>) };
+  });
 }
 
 export default function Landing({ onIngresar }) {
@@ -131,8 +141,8 @@ export default function Landing({ onIngresar }) {
     gsap.fromTo(".ciclo-trazo", { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: "none",
       scrollTrigger: { trigger: ".ciclo-lista", start: "top 70%", end: "bottom 60%", scrub: 0.5 } });
     gsap.utils.toArray(".ciclo-paso").forEach((paso) => {
-      gsap.from(paso, { opacity: 0.25, x: -16, duration: 0.8, ease: "expo.out",
-        scrollTrigger: { trigger: paso, start: "top 80%", toggleActions: "play none none reverse" } });
+      gsap.from(paso, { x: -18, duration: 0.9, ease: "expo.out",
+        scrollTrigger: { trigger: paso, start: "top 85%", once: true } });
     });
     ScrollTrigger.refresh();
   }, { scope: raiz, dependencies: [datos] });
@@ -171,9 +181,9 @@ export default function Landing({ onIngresar }) {
               </div>
               <p className={`estado-datos ${enVivo ? "vivo" : ""}`} role="status">
                 <i aria-hidden="true" />
-                {cargando ? "Conectando con la base de datos…"
-                  : enVivo ? <>En vivo desde la base demo · {fmt(d.totales.dispositivos)} equipos · {hora}</>
-                    : "Instantánea de la base demo (la API no respondió)"}
+                <span>{cargando ? "Conectando con la base de datos…"
+                  : enVivo ? <>En vivo desde la base demo · {fmt(d.totales.dispositivos)} equipos · <span className="sin-corte">{hora}</span></>
+                    : "Instantánea de la base demo (la API no respondió)"}</span>
               </p>
             </div>
           </div>
@@ -188,6 +198,7 @@ export default function Landing({ onIngresar }) {
         {d && (
           <>
             <section className="seccion seccion-impacto" id="impacto" aria-labelledby="t-impacto">
+              <Banda desde={150} hasta={345} claro className="banda-impacto" />
               <div className="seccion-cabeza">
                 <h2 id="t-impacto">Impacto medido, no prometido.</h2>
                 <p>Cada porcentaje sale de los registros de la red. Desliza para recorrerlos.</p>

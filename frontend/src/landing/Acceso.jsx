@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api, setToken } from "../api";
 import { Icono, Marca } from "./Iconos";
+import { Banda } from "./Anillo";
 import "./landing.css";
 
 export default function Acceso({ onLogin, onVolver }) {
@@ -23,7 +24,9 @@ export default function Acceso({ onLogin, onVolver }) {
     } catch (err) {
       setError(err.message === "Failed to fetch"
         ? "No se pudo conectar con la API. Verifica que el backend esté en ejecución e inténtalo de nuevo."
-        : err.message);
+        : /incorrect/i.test(err.message)
+          ? `${err.message}. Revisa que el correo termine en @demo.local y que uses la contraseña de demostración.`
+          : err.message);
     } finally {
       setEnviando(false);
     }
@@ -31,7 +34,7 @@ export default function Acceso({ onLogin, onVolver }) {
 
   return (
     <div className="lp acceso">
-      <div className="acceso-fondo" aria-hidden="true" />
+      <div className="acceso-fondo" aria-hidden="true"><Banda /></div>
       <button className="acceso-volver boton boton-vidrio vidrio" onClick={onVolver}>
         <Icono nombre="izquierda" size={18} />Página principal
       </button>

@@ -19,7 +19,7 @@ function tono(t) {
   return `rgb(${a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(",")})`;
 }
 
-function geometria() {
+export function geometria() {
   const nervios = [], interior = [], exterior = [];
   for (let g = 0; g < 360; g += 2.5) {
     const w = 34 + 78 * (0.5 + 0.5 * Math.sin(rad(2 * g + 40)));     // ancho variable de la banda
@@ -29,7 +29,7 @@ function geometria() {
     const p1 = [C + r1 * Math.cos(rad(g + giro)), C + r1 * Math.sin(rad(g + giro))];
     const m = [C + R * Math.cos(rad(g + giro / 2 + 3)), C + R * Math.sin(rad(g + giro / 2 + 3))];
     nervios.push({ d: `M${p0[0].toFixed(1)} ${p0[1].toFixed(1)} Q${m[0].toFixed(1)} ${m[1].toFixed(1)} ${p1[0].toFixed(1)} ${p1[1].toFixed(1)}`,
-      color: tono(g / 360), op: 0.42 + 0.5 * (0.5 + 0.5 * Math.sin(rad(2 * g + 40))) });
+      g, color: tono(g / 360), op: 0.42 + 0.5 * (0.5 + 0.5 * Math.sin(rad(2 * g + 40))) });
     interior.push(p0); exterior.push(p1);
   }
   const contorno = (pts) => "M" + pts.map((p) => p.map((v) => v.toFixed(1)).join(" ")).join("L") + "Z";
@@ -92,5 +92,19 @@ export default function Anillo({ datos, listo }) {
         })}
       </ol>
     </div>
+  );
+}
+
+// Fragmento de la misma banda paramétrica, para fondos de sección (decorativo).
+export function Banda({ desde = 0, hasta = 360, claro = false, className = "" }) {
+  const geo = useMemo(geometria, []);
+  const nervios = geo.nervios.filter((n) => n.g >= desde && n.g <= hasta);
+  return (
+    <svg className={`banda-fondo ${className}`} viewBox="0 0 1000 1000" aria-hidden="true" focusable="false">
+      {nervios.map((n, i) => (
+        <path key={i} d={n.d} fill="none" strokeWidth="2.4" strokeLinecap="round"
+          stroke={claro ? "#ffffff" : n.color} strokeOpacity={claro ? n.op * 0.32 : n.op} />
+      ))}
+    </svg>
   );
 }
