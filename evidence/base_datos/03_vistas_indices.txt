@@ -1,0 +1,12 @@
+BEGIN
+NOTICE:  OK  v_trazabilidad_dispositivo: 113 filas, una por dispositivo
+NOTICE:  OK  v_inventario_centro: incluye los 7 centros y cuadra con los equipos abiertos
+NOTICE:  OK  v_historial_detallado: 256 cambios con orden y tiempo entre pasos
+NOTICE:  OK  v_ultimo_flujo_escenario: 3 escenarios con su último cálculo
+NOTICE:  OK  v_cuellos_botella: «Escenario ampliado» corte mínimo = flujo máximo = 150.00
+NOTICE:  OK  v_cuellos_botella: «Escenario base» corte mínimo = flujo máximo = 105.00
+NOTICE:  OK  v_cuellos_botella: «Falla del taller» corte mínimo = flujo máximo = 45.00
+NOTICE:  OK  los 10 índices de 08_indices.sql existen
+NOTICE:  OK  el historial por dispositivo usa ix_historial_dispositivo_fecha
+DO
+ROLLBACK

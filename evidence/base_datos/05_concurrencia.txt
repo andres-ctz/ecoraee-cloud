@@ -1,0 +1,15 @@
+Equipos de prueba: 200159 y 200160 (CONC-1796836027)
+
+1) Bloqueo de fila: dos operadores registran la recolección del MISMO equipo a la vez
+   B esperó 2.15 s a que A terminara y luego recibió: Transición no permitida para el dispositivo 200159: RECOLECTADO -> RECOLECTADO
+OK    solo hay 1 cambio en el historial: B releyó el estado ya confirmado por A (no hay actualización perdida)
+
+2) lock_timeout: quien no puede esperar falla rápido en lugar de quedarse colgado
+OK    B abortó tras 1.12 s con «canceling statement due to lock timeout» (SQLSTATE 55P03)
+OK    el cambio de B no se aplicó (peso sigue en 1.00)
+
+3) Interbloqueo: A bloquea 200159 y luego 200160; B bloquea 200160 y luego 200159
+   Resultado: CONC-1796836027-1·B | CONC-1796836027-2·B
+OK    PostgreSQL detectó el ciclo (SQLSTATE 40P01), abortó una sesión y confirmó la otra (B): los dos equipos tienen el mismo sufijo
+
+Concurrencia: todas las comprobaciones pasaron

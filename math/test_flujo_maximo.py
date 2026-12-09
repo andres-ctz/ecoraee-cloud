@@ -55,3 +55,15 @@ def test_escenario_ampliado_y_falla_del_taller():
     falla = [a for a in BASE if "Taller" not in a[:2]]
     f, s = fuentes_y_sumideros(falla)
     assert edmonds_karp(falla, f, s)["flujo_maximo"] == 45
+
+
+def test_dataset_csv_de_escenarios():
+    """El dataset exportado de la base reproduce los resultados de la API (RF-MD-05)."""
+    from comparar_escenarios import cargar, comparar
+    escenarios, _ = cargar()
+    res = comparar(escenarios)
+    assert [r["flujo_maximo"] for r in res.values()] == [105, 150, 45]
+    for nombre, r in res.items():
+        assert r["capacidad_corte"] == r["flujo_maximo"], nombre   # teorema flujo máximo = corte mínimo
+        f, s = fuentes_y_sumideros(escenarios[nombre])
+        conservacion_y_capacidad(r, escenarios[nombre], f, s)

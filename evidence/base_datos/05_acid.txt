@@ -1,0 +1,24 @@
+BEGIN
+SELECT 1
+NOTICE:  OK  A1 el tercer equipo viola ck_dispositivo_peso -> new row for relation "dispositivo" violates check constraint "ck_dispositivo_peso"
+DO
+NOTICE:  OK  A1 atomicidad: no quedó ni el lote ni los 2 equipos válidos (todo o nada)
+NOTICE:  OK  A2 rechazada -> RN-05: la transferencia (60.00 kg) supera la capacidad disponible de la arista (40.00 kg)
+NOTICE:  OK  A2 atomicidad (RN-06): los dos equipos siguen en el origen y la transferencia sigue PENDIENTE
+DO
+NOTICE:  OK  C1 transición inválida rechazada -> Transición no permitida para el dispositivo 200157: REGISTRADO -> CERRADO
+NOTICE:  OK  C2 clave foránea -> insert or update on table "dispositivo" violates foreign key constraint "dispositivo_organizacion_generadora_id_fkey"
+NOTICE:  OK  C3 origen -1, destino +1, total constante (RN-06)
+NOTICE:  OK  C4 la transferencia quedó en la auditoría (alta y cierre)
+DO
+SAVEPOINT
+INSERT 0 1
+ROLLBACK
+DO
+NOTICE:  OK  SP ROLLBACK TO SAVEPOINT deshace solo lo posterior; lo anterior sigue en la transacción
+ROLLBACK
+                            resultado                            
+-----------------------------------------------------------------
+ OK  R  ROLLBACK final: ningún equipo de prueba quedó en la base
+(1 row)
+

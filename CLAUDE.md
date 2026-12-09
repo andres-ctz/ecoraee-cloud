@@ -11,13 +11,15 @@ comentarios, los nombres y los commits van **en español**.
 | `docker-compose.yml` | Solo la base PostgreSQL 16 (puerto `127.0.0.1:5432`). Monta `database/init/` como scripts de arranque. |
 | `database/init/` | `01_ddl` (tablas), `02_catalogos`, `03_funciones` (`fn_cambiar_estado`), `04_datos_demo`, `05_escenarios` (red), `06_reglas` (triggers RN-02..RN-08, auditoría), `07_vistas` (5 vistas), `08_indices` (10 índices), `09_solicitudes` (RN-09); `10_*` en adelante para cambios nuevos. |
 | `database/optimizacion/` | `comparacion_planes.sql`: medición antes/después de índices con volumen sintético en transacción revertida (CP-06). |
-| `database/tests/` | Pruebas SQL (`01_verificacion.sql`, `02_reglas.sql`, `03_vistas_indices.sql`, `04_solicitudes.sql`; de la 02 en adelante en transacción revertida). |
-| `docs/base_datos/` | Informe de normalización, vistas, índices y comparación de planes. |
+| `database/tests/` | Pruebas SQL (`01_verificacion.sql`; `02_reglas`, `03_vistas_indices`, `04_solicitudes`, `05_acid` en transacción revertida) y `05_concurrencia.sh` (dos sesiones en paralelo). |
+| `database/respaldo/` | `respaldo_y_recuperacion.sh`: `pg_dump` + simulacro de falla y recuperación en una base aparte. Salida en `salida/` (ignorada). |
+| `docs/` | `base_datos/` (modelo EER y relacional, diccionario, normalización e índices, pruebas ACID), `matematicas/` (formalización y red). |
+| `evidence/` | Salidas de las pruebas y capturas, por asignatura. |
 | `backend/app/` | `main.py` (app, CORS, manejo de errores de la base), `db.py` (pool), `deps.py` (JWT y `require_roles`), `config.py` (lee `../.env`), `schemas.py` (Pydantic), `security.py`, `storage.py` (evidencias local/S3). |
 | `backend/app/routers/` | `auth`, `catalogos`, `dispositivos` (lotes, trazabilidad, `/indicadores/resumen`), `indicadores` (`/indicadores/detalle`), `red` (flujo máximo), `evidencias`, `transferencias`, `solicitudes` (recolección/entrega de lotes: crear, listar, programar, cancelar), `publico` (`/publico/resumen`, sin auth, solo agregados). |
 | `backend/tests/` | Pytest contra la base local real (`conftest.py`: fixtures `client`, `h` con cabeceras por rol, `lote_recibido`). |
 | `backend/scripts/set_demo_passwords.py` | Fija la contraseña de los usuarios `@demo.local`. |
-| `math/` | `flujo_maximo.py` (Edmonds-Karp + corte mínimo) y sus pruebas; el router `red` lo importa por ruta. |
+| `math/` | `flujo_maximo.py` (Edmonds-Karp + corte mínimo) y sus pruebas; `datos/escenarios.csv` + `comparar_escenarios.py` (comparación sin base, salida en `resultados/`); el router `red` lo importa por ruta. |
 | `frontend/src/` | `App.jsx` (login, pestañas, dispositivos, lotes, red), `Indicadores.jsx` (dashboard), `Extras.jsx` (evidencias, cierre, transferencias), `Solicitudes.jsx` (solicitudes de recolección/entrega), `api.js` (cliente fetch con token), `ui.jsx` (piezas compartidas), `sistema.css` (estilos del sistema), `styles.css` (base global). `landing/`: página principal pública y acceso (GSAP, estilos aislados bajo `.lp` en `landing.css`). |
 
 ## Levantar el entorno
@@ -51,6 +53,10 @@ cd frontend && npm run build                          # verificación de compila
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U ecoraee_admin -d ecoraee < database/tests/02_reglas.sql
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U ecoraee_admin -d ecoraee < database/tests/03_vistas_indices.sql
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U ecoraee_admin -d ecoraee < database/tests/04_solicitudes.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U ecoraee_admin -d ecoraee < database/tests/05_acid.sql
+bash database/tests/05_concurrencia.sh                # desde la raíz: dos sesiones en paralelo
+bash database/respaldo/respaldo_y_recuperacion.sh     # respaldo + simulacro (no toca la base demo)
+python3 math/comparar_escenarios.py                   # regenera math/resultados/comparacion_escenarios.md
 docker compose exec -T db psql -U ecoraee_admin -d ecoraee < database/optimizacion/comparacion_planes.sql   # CP-06
 ```
 

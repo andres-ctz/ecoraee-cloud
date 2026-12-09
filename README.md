@@ -51,14 +51,19 @@ Para borrar todo y recrear desde cero:
 docker compose down -v && docker compose up -d
 ```
 
-Para correr las pruebas de la etapa 1:
+Para correr las pruebas de la base:
 
 ```bash
 docker compose exec -T db psql -U ecoraee_admin -d ecoraee < database/tests/01_verificacion.sql
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U ecoraee_admin -d ecoraee < database/tests/02_reglas.sql
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U ecoraee_admin -d ecoraee < database/tests/03_vistas_indices.sql
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U ecoraee_admin -d ecoraee < database/tests/04_solicitudes.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U ecoraee_admin -d ecoraee < database/tests/05_acid.sql
+bash database/tests/05_concurrencia.sh               # dos sesiones en paralelo: bloqueos e interbloqueo
+bash database/respaldo/respaldo_y_recuperacion.sh    # respaldo + simulacro de falla y recuperación
 ```
+
+Modelo de datos, diccionario y resultados de estas pruebas: `docs/base_datos/`.
 
 Comparación de planes antes/después de los índices (CP-06), con 100 000 equipos sintéticos en una
 transacción que se revierte; el análisis está en `docs/base_datos/informe_normalizacion_indices.md`:

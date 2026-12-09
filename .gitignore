@@ -29,3 +29,7 @@ ecoraee-cloud-aws-fase0.zip
 
 # Sesiones locales de playwright-cli
 .playwright-cli/
+
+# Respaldos de la base (pg_dump): pueden contener datos, no van al repositorio
+database/respaldo/salida/
+*.dump
