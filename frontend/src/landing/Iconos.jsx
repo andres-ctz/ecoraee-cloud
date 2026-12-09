@@ -17,6 +17,8 @@ const TRAZOS = {
   alerta: <><path d="M12 4 2.8 19.5h18.4Z" /><path d="M12 10v4.5" /><path d="M12 17.3v.2" /></>,
   calcular: <><circle cx="6" cy="6.5" r="2.2" /><circle cx="6" cy="17.5" r="2.2" /><circle cx="18" cy="12" r="2.2" /><path d="M8.2 7.2 15.8 11" /><path d="M8.2 16.8 15.8 13" /></>,
   transferir: <><path d="M4 8.5h14" /><path d="m14.5 5 3.5 3.5-3.5 3.5" /><path d="M20 15.5H6" /><path d="M9.5 12 6 15.5 9.5 19" /></>,
+  calendario: <><rect x="4" y="5.5" width="16" height="14.5" rx="2.5" /><path d="M4 10h16" /><path d="M8.5 3.5v4" /><path d="M15.5 3.5v4" /></>,
+  camion: <><path d="M3.5 6.5h10v10h-10Z" /><path d="M13.5 10h4l3 3.2v3.3h-7" /><circle cx="7.5" cy="17.5" r="1.8" /><circle cx="17" cy="17.5" r="1.8" /></>,
   // Tipos de centro
   ACOPIO: <><path d="M4 9.5 12 5l8 4.5v9A1.5 1.5 0 0 1 18.5 20h-13A1.5 1.5 0 0 1 4 18.5Z" /><path d="M9 20v-6h6v6" /></>,
   REACONDICIONAMIENTO: <><path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L4.5 16.5a1.8 1.8 0 0 0 2.5 2.5l5-5a4 4 0 0 0 5.2-5.2l-2.4 2.4-2.1-.4-.4-2.1Z" /></>,

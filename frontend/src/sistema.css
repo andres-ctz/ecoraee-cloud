@@ -77,6 +77,7 @@ html:has(.sis) { scrollbar-color: rgba(13, 36, 32, 0.3) transparent; }
 .lp .chip-verde { background: #e1f2e9; color: var(--verde-hondo); }
 .lp .chip-oro { background: #fbf1d3; color: #6b5208; }
 .lp .chip-neutro { background: var(--porcelana-2); color: var(--tinta-80); }
+.lp .chip-contorno { background: #fff; color: var(--verde-hondo); box-shadow: inset 0 0 0 1.5px var(--verde); }
 .lp .chip-estado { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px 4px 6px; border-radius: 999px; background: var(--porcelana); font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
 .lp .chip-estado.cerrado { background: var(--verde); color: #fff; }
 .lp .progreso { flex: none; }
@@ -228,6 +229,26 @@ html:has(.sis) { scrollbar-color: rgba(13, 36, 32, 0.3) transparent; }
 .lp .sel-nombre small { font-weight: 500; color: var(--tinta-60); }
 .lp .sel-peso { font-variant-numeric: tabular-nums; color: var(--tinta-80); white-space: nowrap; }
 
+/* ---------- Solicitudes ---------- */
+.lp .segmento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; border: 0; margin: 0 0 16px; padding: 5px; border-radius: 20px; background: var(--porcelana); }
+.lp .segmento label { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 15px; cursor: pointer; color: var(--tinta-80); transition: background-color 0.15s, box-shadow 0.15s, color 0.15s; }
+.lp .segmento label:hover { background: rgba(255, 255, 255, 0.7); }
+.lp .segmento label.on { background: #fff; color: var(--verde-hondo); box-shadow: inset 0 0 0 1.5px var(--verde), 0 6px 14px -10px rgba(13, 36, 32, 0.4); }
+.lp .segmento input { position: absolute; opacity: 0; pointer-events: none; }
+.lp .segmento label:has(input:focus-visible) { outline: 2.5px solid var(--verde); outline-offset: 2px; }
+.lp .segmento span { display: grid; min-width: 0; }
+.lp .segmento b { color: var(--tinta); }
+.lp .segmento small { font-size: 0.85rem; color: var(--tinta-60); }
+.lp .sol-detalle, .lp .sol-nota { display: block; font-size: 0.85rem; color: var(--tinta-60); font-variant-numeric: tabular-nums; }
+.lp .sol-nota { max-width: 34ch; white-space: pre-line; overflow-wrap: anywhere; color: var(--tinta-80); margin-top: 2px; }
+.lp .tabla-solicitudes td { vertical-align: top; }
+.lp .tabla-solicitudes td:last-child { vertical-align: middle; }
+.lp.sis .sol-edicion input {
+  box-sizing: border-box; height: 40px; padding: 0 12px; border-radius: 12px; min-width: 0; width: 210px;
+  font: 500 0.92rem/1 var(--texto); color: var(--tinta); background: #fff; border: 0; box-shadow: inset 0 0 0 1px var(--borde-campo);
+}
+.lp.sis .sol-edicion input:focus-visible { outline: none; box-shadow: inset 0 0 0 2px var(--verde), 0 0 0 4px rgba(15, 122, 85, 0.16); }
+
 /* ---------- Lotes ---------- */
 .lp .lote-filas { display: grid; gap: 10px; }
 .lp .lote-fila { display: grid; grid-template-columns: 1.2fr 1.2fr 1fr 1fr 0.8fr 40px; gap: 10px; align-items: end; }
@@ -319,6 +340,8 @@ html:has(.sis) { scrollbar-color: rgba(13, 36, 32, 0.3) transparent; }
   .lp .lote-fila:not(:first-child) .campo > span { position: static; width: auto; height: auto; clip-path: none; }
   .lp .lote-fila .boton-icono { justify-self: end; }
   .lp .ruta-centros { grid-template-columns: 1fr; }
+  .lp .segmento { grid-template-columns: 1fr; }
+  .lp .tabla.tabla-solicitudes { min-width: 980px; }
   .lp .ruta-flecha { transform: rotate(90deg); margin: 0 auto; }
   .lp .seleccion-lista label { grid-template-columns: 18px minmax(0, 1fr) auto; }
   .lp .seleccion-lista label .chip-estado { grid-column: 2 / -1; justify-self: start; }
