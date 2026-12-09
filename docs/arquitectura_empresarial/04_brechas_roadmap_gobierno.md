@@ -91,7 +91,8 @@ auditoría e indicadores, y no modifica datos.
 | ADR-07 | Endpoint público solo de agregados | sin página pública | transparencia sin exponer datos (P6) | aceptada |
 | ADR-08 | Solicitud con modalidad RECOLECCIÓN o ENTREGA (RN-09) | solo recolección | inclusión de generadores sin transporte (análisis ético) | aceptada |
 | ADR-09 | RN-10: borrado certificado antes de asignar | sin control | riesgo de privacidad R1 | **propuesta** al ARB |
-| ADR-10 | Arranque en EC2 y evolución a ECS | ECS desde el inicio | menor complejidad para el MVP (sección 7.2 del PDF) | según la arquitectura cloud del equipo |
+| ADR-10 | EC2 con Auto Scaling (2 zonas) detrás de ALB y CloudFront; RDS Multi-AZ | ECS desde el inicio; una sola instancia | menor complejidad para el MVP sin punto único de falla (sección 7.2 del PDF) | aceptada (ARB-01, [05_acta_arb.md](05_acta_arb.md)) |
+| ADR-11 | `lock_timeout` de 3 s y respuesta 409 ante 40P01, 55P03 y 40001 | dejar el 500; reintento automático en la API | el usuario recibe un mensaje claro y reintenta; la transacción ya se revirtió | aceptada (ARB-01) |
 
 ## 4.7 Métricas de gobierno
 

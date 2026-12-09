@@ -1,5 +1,5 @@
 # CP-07, CP-08 · pruebas del algoritmo de flujo máximo y corte mínimo
-# Fecha: 2026-12-09 19:15 UTC · Python 3.15.2
+# Fecha: 2026-12-09 19:32 UTC · Python 3.15.2
 ============================= test session starts ==============================
 platform linux -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0 -- <ruta>
 rootdir: math

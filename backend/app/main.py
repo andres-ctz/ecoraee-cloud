@@ -66,3 +66,14 @@ async def referencia(_: Request, exc: pg.ForeignKeyViolation):
 @app.exception_handler(pg.CheckViolation)
 async def restriccion(_: Request, exc: pg.CheckViolation):
     return JSONResponse(status_code=422, content={"detail": "Dato fuera de las restricciones permitidas"})
+
+
+# Concurrencia: otra operación tiene bloqueado el mismo registro. La transacción ya se revirtió
+# completa, así que es seguro volver a intentarlo.
+@app.exception_handler(pg.DeadlockDetected)        # 40P01 interbloqueo
+@app.exception_handler(pg.LockNotAvailable)        # 55P03 lock_timeout
+@app.exception_handler(pg.SerializationFailure)    # 40001
+async def concurrencia(_: Request, exc: pg.Error):
+    return JSONResponse(status_code=409, content={
+        "detail": "Otra operación está modificando este registro en este momento. "
+                  "No se guardó ningún cambio; vuelve a intentarlo en unos segundos."})

@@ -1,12 +1,12 @@
 # CP-01..CP-05, CP-14 · pytest de la API contra la base demo local
-# Fecha: 2026-12-09 19:15 UTC · Python 3.15.2 · PostgreSQL 16 (Docker)
+# Fecha: 2026-12-09 19:32 UTC · Python 3.15.2 · PostgreSQL 16 (Docker)
 ============================= test session starts ==============================
 platform linux -- Python 3.15.2, pytest-9.2.0, pluggy-1.7.0 -- <ruta>
 rootdir: backend
 configfile: pytest.ini
 testpaths: tests
 plugins: anyio-4.16.0
-collecting ... collected 39 items
+collecting ... collected 40 items
 
 tests/test_api.py::test_login_correcto_e_incorrecto PASSED               [  2%]
 tests/test_api.py::test_sin_token_es_401 PASSED                          [  5%]
@@ -16,42 +16,43 @@ tests/test_api.py::test_peso_invalido_es_422 PASSED                      [ 12%]
 tests/test_api.py::test_ciclo_completo_hasta_asignado PASSED             [ 15%]
 tests/test_api.py::test_cp03_transicion_invalida PASSED                  [ 17%]
 tests/test_api.py::test_no_se_puede_evaluar_antes_de_recibir PASSED      [ 20%]
-tests/test_api.py::test_rn04_no_recuperable_no_se_asigna PASSED          [ 23%]
+tests/test_api.py::test_rn04_no_recuperable_no_se_asigna PASSED          [ 22%]
 tests/test_api.py::test_cierre_no_se_hace_desde_el_endpoint_generico PASSED [ 25%]
-tests/test_api.py::test_recepcion_dos_veces_es_conflicto PASSED          [ 28%]
+tests/test_api.py::test_recepcion_dos_veces_es_conflicto PASSED          [ 27%]
 tests/test_api.py::test_recepcion_exige_centro_de_acopio PASSED          [ 30%]
-tests/test_api.py::test_generador_solo_ve_lo_suyo PASSED                 [ 33%]
+tests/test_api.py::test_generador_solo_ve_lo_suyo PASSED                 [ 32%]
 tests/test_api.py::test_indicadores_resumen PASSED                       [ 35%]
-tests/test_api.py::test_flujo_maximo_por_escenario PASSED                [ 38%]
-tests/test_evidencias.py::test_subir_ver_y_eliminar_evidencia_local PASSED [ 41%]
-tests/test_evidencias.py::test_rechaza_archivo_falso_y_tipo_no_permitido PASSED [ 43%]
-tests/test_evidencias.py::test_limite_de_tamano PASSED                   [ 46%]
-tests/test_evidencias.py::test_proposito_segun_rol PASSED                [ 48%]
-tests/test_evidencias.py::test_generador_no_ve_evidencias_de_otra_organizacion PASSED [ 51%]
-tests/test_evidencias.py::test_actualizar_y_eliminar_dispositivo PASSED  [ 53%]
-tests/test_evidencias.py::test_no_se_edita_ni_elimina_tras_la_recoleccion PASSED [ 56%]
-tests/test_evidencias.py::test_no_se_elimina_equipo_con_evidencias PASSED [ 58%]
-tests/test_evidencias.py::test_transferencia_atomica_con_evidencia PASSED [ 61%]
-tests/test_evidencias.py::test_transferencia_rechaza_origen_incorrecto_y_exceso_de_capacidad PASSED [ 64%]
-tests/test_evidencias.py::test_cierre_de_trazabilidad PASSED             [ 66%]
-tests/test_evidencias.py::test_almacenamiento_s3_con_moto PASSED         [ 69%]
-tests/test_indicadores.py::test_permisos_por_rol PASSED                  [ 71%]
-tests/test_indicadores.py::test_estructura_de_la_respuesta PASSED        [ 74%]
-tests/test_indicadores.py::test_totales_por_categoria_suman_el_total PASSED [ 76%]
-tests/test_indicadores.py::test_capacidad_utilizada_nunca_es_negativa PASSED [ 79%]
+tests/test_api.py::test_flujo_maximo_por_escenario PASSED                [ 37%]
+tests/test_concurrencia.py::test_registro_bloqueado_es_409_y_se_puede_reintentar PASSED [ 40%]
+tests/test_evidencias.py::test_subir_ver_y_eliminar_evidencia_local PASSED [ 42%]
+tests/test_evidencias.py::test_rechaza_archivo_falso_y_tipo_no_permitido PASSED [ 45%]
+tests/test_evidencias.py::test_limite_de_tamano PASSED                   [ 47%]
+tests/test_evidencias.py::test_proposito_segun_rol PASSED                [ 50%]
+tests/test_evidencias.py::test_generador_no_ve_evidencias_de_otra_organizacion PASSED [ 52%]
+tests/test_evidencias.py::test_actualizar_y_eliminar_dispositivo PASSED  [ 55%]
+tests/test_evidencias.py::test_no_se_edita_ni_elimina_tras_la_recoleccion PASSED [ 57%]
+tests/test_evidencias.py::test_no_se_elimina_equipo_con_evidencias PASSED [ 60%]
+tests/test_evidencias.py::test_transferencia_atomica_con_evidencia PASSED [ 62%]
+tests/test_evidencias.py::test_transferencia_rechaza_origen_incorrecto_y_exceso_de_capacidad PASSED [ 65%]
+tests/test_evidencias.py::test_cierre_de_trazabilidad PASSED             [ 67%]
+tests/test_evidencias.py::test_almacenamiento_s3_con_moto PASSED         [ 70%]
+tests/test_indicadores.py::test_permisos_por_rol PASSED                  [ 72%]
+tests/test_indicadores.py::test_estructura_de_la_respuesta PASSED        [ 75%]
+tests/test_indicadores.py::test_totales_por_categoria_suman_el_total PASSED [ 77%]
+tests/test_indicadores.py::test_capacidad_utilizada_nunca_es_negativa PASSED [ 80%]
 tests/test_indicadores.py::test_red_usa_el_ultimo_calculo_y_marca_el_corte PASSED [ 82%]
-tests/test_publico.py::test_es_publico_y_solo_agregados PASSED           [ 84%]
+tests/test_publico.py::test_es_publico_y_solo_agregados PASSED           [ 85%]
 tests/test_publico.py::test_totales_coinciden_con_indicadores PASSED     [ 87%]
-tests/test_publico.py::test_tasas_y_red PASSED                           [ 89%]
+tests/test_publico.py::test_tasas_y_red PASSED                           [ 90%]
 tests/test_solicitudes.py::test_crear_listar_y_permisos PASSED           [ 92%]
-tests/test_solicitudes.py::test_reglas_rn09_al_crear PASSED              [ 94%]
+tests/test_solicitudes.py::test_reglas_rn09_al_crear PASSED              [ 95%]
 tests/test_solicitudes.py::test_programar_recibir_y_estados_finales PASSED [ 97%]
 tests/test_solicitudes.py::test_cancelar_libera_el_lote PASSED           [100%]
 
 =============================== warnings summary ===============================
-<venv>/site-packages/fastapi/testclient.py:1
+../../../../../../../../../.claude/jobs/f1d6ed57/tmp/venv/lib/python3.15/site-packages/fastapi/testclient.py:1
   <ruta> StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
     from starlette.testclient import TestClient as TestClient  # noqa
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-======================== 39 passed, 1 warning in 3.77s =========================
+======================== 40 passed, 1 warning in 6.70s =========================

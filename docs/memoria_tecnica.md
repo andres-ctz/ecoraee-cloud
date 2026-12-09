@@ -67,7 +67,7 @@ reproducible.
 
 ## 3. Alcance, restricciones y exclusiones
 
-**Incluido y construido:** login con seis roles; registro de equipos y lotes; solicitudes de
+**Incluido y construido:** login con ocho roles; registro de equipos y lotes; solicitudes de
 recolección o entrega; recepción, evaluación técnica, tratamiento, transferencias entre centros,
 evidencias en almacenamiento de objetos (local o S3), cierre de trazabilidad; análisis de red con
 flujo máximo y corte mínimo; indicadores; página pública con agregados.
@@ -134,6 +134,8 @@ Los mensajes de error llevan el código de la regla (`RN-0X: …`) y la API los 
 |---|---|---|
 | Generador | Generador | registrar equipos y lotes, pedir recolección o entrega, ver solo lo suyo |
 | Operador | Operador de centro | programar solicitudes, recibir lotes, transferir entre centros |
+| Reacondicionador | Organización de reacondicionamiento | consultar equipos y avanzarlos por la ruta de tratamiento |
+| Entidad beneficiaria | Entidad beneficiaria | rol creado; su vista propia (necesidades y confirmación de recepción) es la brecha B15, propuesta |
 | Técnico | Técnico evaluador | registrar la evaluación y la clasificación (único rol que puede, RN-02) |
 | Coordinador | Coordinación logística | gestionar transferencias, cierres y análisis de red |
 | Comité | Comité / auditoría | consultar en solo lectura |
@@ -200,9 +202,27 @@ y el corte mínimo. Formalización completa, tablas de verdad, conjuntos y relac
 
 ### 7.5 Ciclo de trazabilidad
 
-REGISTRADO → RECOLECTADO → EVALUADO → (REACONDICIONAMIENTO → ASIGNADO | RECICLAJE → VALORIZADO |
-DISPOSICION) → CERRADO. Solo `fn_cambiar_estado` cambia el estado y cada cambio queda en
-`historial_estado` con fecha, actor y observación.
+Diagrama del Apéndice A.4. Es la relación T de transiciones permitidas, tal como está cargada en
+`transicion_estado` (`database/init/02_catalogos.sql`):
+
+```mermaid
+stateDiagram-v2
+  [*] --> REGISTRADO: registro (generador)
+  REGISTRADO --> RECOLECTADO: recepción en acopio (operador)
+  RECOLECTADO --> EVALUADO: evaluación técnica (RN-02)
+  EVALUADO --> REACONDICIONAMIENTO: reutilizable / reparable
+  EVALUADO --> RECICLAJE: reciclable
+  EVALUADO --> DISPOSICION: no recuperable
+  REACONDICIONAMIENTO --> ASIGNADO: entrega a beneficiario (RN-04)
+  RECICLAJE --> VALORIZADO: material recuperado
+  ASIGNADO --> CERRADO: cierre (RN-08)
+  VALORIZADO --> CERRADO: cierre (RN-08)
+  DISPOSICION --> CERRADO: cierre (RN-08)
+  CERRADO --> [*]
+```
+
+Solo `fn_cambiar_estado` cambia el estado: rechaza cualquier par que no esté en T (CP-03) y cada
+cambio queda en `historial_estado` con fecha, actor y observación.
 
 ### 7.6 Seguridad, privacidad y gobierno
 
@@ -257,7 +277,7 @@ Detalle de cada caso en [`plan_pruebas.md`](plan_pruebas.md); archivos en
 
 ### 10.1 Resultado de las pruebas
 
-- **39/39** pruebas de la API (acceso por rol, registro, transiciones, transferencias, evidencias,
+- **40/40** pruebas de la API (acceso por rol, registro, transiciones, transferencias, evidencias,
   cierre, solicitudes, indicadores, página pública).
 - **6/6** pruebas del algoritmo de flujo máximo.
 - **Todas** las comprobaciones SQL: reglas RN-02..RN-09, vistas e índices, ACID, concurrencia
@@ -298,10 +318,12 @@ eso el porcentaje de cierre es bajo. Sobre los datos demo originales hay 9 equip
   lento (≈ 200 ms) por bcrypt, lo cual es intencional. **Decisión:** no optimizar el hash; repetir
   la medición en AWS.
 - **Concurrencia.** El bloqueo de fila evita actualizaciones perdidas y PostgreSQL resuelve los
-  interbloqueos abortando una sesión. **Hallazgo:** hoy la API convierte en 409 las violaciones de
-  reglas, unicidad, claves foráneas y CHECK, pero no el interbloqueo (40P01) ni el `lock_timeout`
-  (55P03), que llegarían como 500. **Decisión:** agregar esos manejadores en `main.py` para que
-  el usuario reciba un 409 y pueda reintentar.
+  interbloqueos abortando una sesión. **Hallazgo:** la API convertía las violaciones de reglas y
+  de unicidad en 409 (y las de claves foráneas y CHECK en 422), pero el interbloqueo (40P01) y el
+  bloqueo no disponible (55P03) llegaban como 500, y sin `lock_timeout` una petición podía quedar
+  esperando sin límite. **Decisión aplicada:** `lock_timeout` de 3 s en las conexiones y un
+  manejador en `main.py` que responde 409 con un mensaje para reintentar (prueba
+  `test_concurrencia.py`).
 
 ### 10.4 Cambios de diseño derivados del análisis social y ético (criterio 10)
 
