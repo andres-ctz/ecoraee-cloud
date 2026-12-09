@@ -9,8 +9,10 @@ comentarios, los nombres y los commits van **en español**.
 | Ruta | Contenido |
 |------|-----------|
 | `docker-compose.yml` | Solo la base PostgreSQL 16 (puerto `127.0.0.1:5432`). Monta `database/init/` como scripts de arranque. |
-| `database/init/` | `01_ddl` (tablas), `02_catalogos`, `03_funciones` (`fn_cambiar_estado`), `04_datos_demo`, `05_escenarios` (red), `06_reglas` (triggers RN-02..RN-08, auditoría), `07_*` en adelante para cambios nuevos. |
-| `database/tests/` | Pruebas SQL (`01_verificacion.sql`, `02_reglas.sql`, esta última en transacción revertida). |
+| `database/init/` | `01_ddl` (tablas), `02_catalogos`, `03_funciones` (`fn_cambiar_estado`), `04_datos_demo`, `05_escenarios` (red), `06_reglas` (triggers RN-02..RN-08, auditoría), `07_vistas` (5 vistas), `08_indices` (10 índices); `09_*` en adelante para cambios nuevos. |
+| `database/optimizacion/` | `comparacion_planes.sql`: medición antes/después de índices con volumen sintético en transacción revertida (CP-06). |
+| `database/tests/` | Pruebas SQL (`01_verificacion.sql`, `02_reglas.sql`, `03_vistas_indices.sql`; las dos últimas en transacción revertida). |
+| `docs/base_datos/` | Informe de normalización, vistas, índices y comparación de planes. |
 | `backend/app/` | `main.py` (app, CORS, manejo de errores de la base), `db.py` (pool), `deps.py` (JWT y `require_roles`), `config.py` (lee `../.env`), `schemas.py` (Pydantic), `security.py`, `storage.py` (evidencias local/S3). |
 | `backend/app/routers/` | `auth`, `catalogos`, `dispositivos` (lotes, trazabilidad, `/indicadores/resumen`), `indicadores` (`/indicadores/detalle`), `red` (flujo máximo), `evidencias`, `transferencias`, `publico` (`/publico/resumen`, sin auth, solo agregados). |
 | `backend/tests/` | Pytest contra la base local real (`conftest.py`: fixtures `client`, `h` con cabeceras por rol, `lote_recibido`). |
@@ -47,6 +49,8 @@ cd backend && DEMO_PASSWORD='mi-clave' pytest -q     # la base debe estar levant
 cd math && ../backend/venv/bin/pytest -q             # algoritmo de flujo máximo (sin base)
 cd frontend && npm run build                          # verificación de compilación del frontend
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U ecoraee_admin -d ecoraee < database/tests/02_reglas.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U ecoraee_admin -d ecoraee < database/tests/03_vistas_indices.sql
+docker compose exec -T db psql -U ecoraee_admin -d ecoraee < database/optimizacion/comparacion_planes.sql   # CP-06
 ```
 
 Las pruebas de la API crean sus propios lotes/dispositivos (series aleatorias) sobre la base demo y
@@ -62,8 +66,8 @@ no la reinician: no asumas conteos exactos, compara totales entre endpoints o us
   El frontend replica los roles solo para ordenar pestañas; el backend siempre valida.
 - Las reglas de negocio viven en la base (funciones `sp_*`, `fn_*`, triggers); sus `RAISE EXCEPTION`
   se convierten en 409 en `main.py`. Mensajes con el código de regla (`RN-0X: ...`).
-- Scripts SQL nuevos: archivo nuevo `database/init/07_...sql` en adelante, repetible
-  (`CREATE OR REPLACE`, `DROP TRIGGER IF EXISTS`, ...). No modificar `01`–`06`.
+- Scripts SQL nuevos: archivo nuevo `database/init/09_...sql` en adelante, repetible
+  (`CREATE OR REPLACE`, `DROP TRIGGER IF EXISTS`, ...). No modificar `01`–`08`.
 - No cambiar rutas ni formas de respuesta existentes; solo agregar.
 - Sin dependencias nuevas salvo necesidad real. Solo datos sintéticos (`@demo.local`, organizaciones "(demo)").
 - Nunca tocar `.env`, claves ni credenciales. En AWS, S3 se usa con el rol IAM de la instancia.

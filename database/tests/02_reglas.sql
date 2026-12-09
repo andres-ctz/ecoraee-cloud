@@ -19,8 +19,7 @@ DECLARE
     v_norte BIGINT := (SELECT id FROM centro WHERE nombre = 'Acopio Campus Norte');
     v_taller BIGINT := (SELECT id FROM centro WHERE nombre = 'Taller de Reacondicionamiento');
     v_fund  BIGINT := (SELECT id FROM centro WHERE nombre = 'Fundación Tecnología para Todos');
-    v_d5    BIGINT := (SELECT id FROM dispositivo WHERE numero_serie = 'SN-DEMO-0005');
-    v_d6    BIGINT := (SELECT id FROM dispositivo WHERE numero_serie = 'SN-DEMO-0006');
+    v_d5    BIGINT; v_d6 BIGINT;  -- equipos propios de la prueba en el acopio norte (no dependen del estado de la demo)
     v_d9    BIGINT := (SELECT id FROM dispositivo WHERE numero_serie = 'SN-DEMO-0009');
     v_d12   BIGINT := (SELECT id FROM dispositivo WHERE numero_serie = 'SN-DEMO-0012');
     v_nr    BIGINT; v_gordo BIGINT; v_t BIGINT; v_t2 BIGINT; v_ev BIGINT; v_res BIGINT; v_ar BIGINT;
@@ -45,6 +44,10 @@ BEGIN
     PERFORM pg_temp.esperar(format('INSERT INTO resultado_flujo_arista (resultado_id, arista_id, flujo) VALUES (%s, %s, 41)', v_res, v_ar), 'RN-05');
 
     -- Transferencias: origen incorrecto, sin evidencia, éxito atómico y exceso de capacidad
+    INSERT INTO dispositivo (numero_serie, categoria_id, marca_id, organizacion_generadora_id, peso_kg, centro_actual_id)
+         VALUES ('SN-TEST-T1', 1, 1, 2, 1.5, v_norte) RETURNING id INTO v_d5;
+    INSERT INTO dispositivo (numero_serie, categoria_id, marca_id, organizacion_generadora_id, peso_kg, centro_actual_id)
+         VALUES ('SN-TEST-T2', 1, 1, 2, 1.5, v_norte) RETURNING id INTO v_d6;
     PERFORM pg_temp.esperar(format('SELECT sp_crear_transferencia(%s, %s, %s, ARRAY[%s]::BIGINT[])', v_norte, v_taller, v_coord, v_d9), 'RN-03');  -- el 9 está en el acopio sur
     v_t := sp_crear_transferencia(v_norte, v_taller, v_coord, ARRAY[v_d5, v_d6]);
     PERFORM pg_temp.esperar(format('SELECT sp_ejecutar_transferencia(%s)', v_t), 'sin evidencia');

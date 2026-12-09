@@ -31,6 +31,17 @@ Los scripts de `database/init/` se ejecutan en orden **solo la primera vez** que
 2. `02_catalogos.sql` – roles, estados, transiciones, clasificaciones
 3. `03_funciones.sql` – `fn_cambiar_estado` (transiciones válidas + historial)
 4. `04_datos_demo.sql` – datos sintéticos (15 dispositivos, 7 centros, red de 8 aristas)
+5. `05_escenarios.sql` – escenarios de la red (base, ampliado, falla del taller)
+6. `06_reglas.sql` – reglas RN-02..RN-08 (triggers y procedimientos) y auditoría
+7. `07_vistas.sql` – 5 vistas de consulta (trazabilidad, inventario por centro, historial, flujo, cuellos de botella)
+8. `08_indices.sql` – 10 índices secundarios
+
+En una base ya creada, un script nuevo se aplica a mano:
+
+```bash
+docker compose exec -T db psql -U ecoraee_admin -d ecoraee < database/init/07_vistas.sql
+docker compose exec -T db psql -U ecoraee_admin -d ecoraee < database/init/08_indices.sql
+```
 
 Para borrar todo y recrear desde cero:
 
@@ -42,6 +53,15 @@ Para correr las pruebas de la etapa 1:
 
 ```bash
 docker compose exec -T db psql -U ecoraee_admin -d ecoraee < database/tests/01_verificacion.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U ecoraee_admin -d ecoraee < database/tests/02_reglas.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U ecoraee_admin -d ecoraee < database/tests/03_vistas_indices.sql
+```
+
+Comparación de planes antes/después de los índices (CP-06), con 100 000 equipos sintéticos en una
+transacción que se revierte; el análisis está en `docs/base_datos/informe_normalizacion_indices.md`:
+
+```bash
+docker compose exec -T db psql -U ecoraee_admin -d ecoraee < database/optimizacion/comparacion_planes.sql
 ```
 
 ## Reglas
