@@ -35,12 +35,14 @@ Los scripts de `database/init/` se ejecutan en orden **solo la primera vez** que
 6. `06_reglas.sql` – reglas RN-02..RN-08 (triggers y procedimientos) y auditoría
 7. `07_vistas.sql` – 5 vistas de consulta (trazabilidad, inventario por centro, historial, flujo, cuellos de botella)
 8. `08_indices.sql` – 10 índices secundarios
+9. `09_solicitudes.sql` – solicitudes de recolección/entrega: regla RN-09 (acopio activo, una solicitud activa por lote, estados) y auditoría
 
 En una base ya creada, un script nuevo se aplica a mano:
 
 ```bash
 docker compose exec -T db psql -U ecoraee_admin -d ecoraee < database/init/07_vistas.sql
 docker compose exec -T db psql -U ecoraee_admin -d ecoraee < database/init/08_indices.sql
+docker compose exec -T db psql -U ecoraee_admin -d ecoraee < database/init/09_solicitudes.sql
 ```
 
 Para borrar todo y recrear desde cero:
@@ -55,6 +57,7 @@ Para correr las pruebas de la etapa 1:
 docker compose exec -T db psql -U ecoraee_admin -d ecoraee < database/tests/01_verificacion.sql
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U ecoraee_admin -d ecoraee < database/tests/02_reglas.sql
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U ecoraee_admin -d ecoraee < database/tests/03_vistas_indices.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U ecoraee_admin -d ecoraee < database/tests/04_solicitudes.sql
 ```
 
 Comparación de planes antes/después de los índices (CP-06), con 100 000 equipos sintéticos en una

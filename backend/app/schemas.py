@@ -1,5 +1,7 @@
 """Modelos de entrada (validación de datos de las peticiones)."""
+from datetime import datetime
 from decimal import Decimal
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -51,3 +53,18 @@ class TransferenciaIn(BaseModel):
 class CierreIn(BaseModel):
     centro_destino_id: int
     evidencia_id: int
+
+
+class SolicitudIn(BaseModel):
+    lote_id: int
+    tipo: Literal["RECOLECCION", "ENTREGA"]  # el centro recoge el lote / el generador lo lleva al centro
+    centro_destino_id: int
+    observaciones: str | None = Field(default=None, max_length=500)
+
+
+class ProgramarSolicitudIn(BaseModel):
+    fecha_programada: datetime
+
+
+class CancelarSolicitudIn(BaseModel):
+    motivo: str | None = Field(default=None, max_length=300)
