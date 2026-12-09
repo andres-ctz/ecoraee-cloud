@@ -18,7 +18,7 @@ comentarios, los nombres y los commits van **en español**.
 | `backend/tests/` | Pytest contra la base local real (`conftest.py`: fixtures `client`, `h` con cabeceras por rol, `lote_recibido`). |
 | `backend/scripts/set_demo_passwords.py` | Fija la contraseña de los usuarios `@demo.local`. |
 | `math/` | `flujo_maximo.py` (Edmonds-Karp + corte mínimo) y sus pruebas; el router `red` lo importa por ruta. |
-| `frontend/src/` | `App.jsx` (login, pestañas, dispositivos, lotes, red), `Indicadores.jsx` (dashboard), `Extras.jsx` (evidencias, cierre, transferencias), `api.js` (cliente fetch con token), `ui.jsx` (piezas compartidas), `sistema.css` (estilos del sistema), `styles.css` (base global). `landing/`: página principal pública y acceso (GSAP, estilos aislados bajo `.lp` en `landing.css`). |
+| `frontend/src/` | `App.jsx` (login, pestañas, dispositivos, lotes, red), `Indicadores.jsx` (dashboard), `Extras.jsx` (evidencias, cierre, transferencias), `Solicitudes.jsx` (solicitudes de recolección/entrega), `api.js` (cliente fetch con token), `ui.jsx` (piezas compartidas), `sistema.css` (estilos del sistema), `styles.css` (base global). `landing/`: página principal pública y acceso (GSAP, estilos aislados bajo `.lp` en `landing.css`). |
 
 ## Levantar el entorno
 

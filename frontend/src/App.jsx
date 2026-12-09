@@ -5,6 +5,7 @@ import Indicadores from "./Indicadores";
 import Landing from "./landing/Landing";
 import Acceso from "./landing/Acceso";
 import RedFlujo from "./landing/RedFlujo";
+import Solicitudes from "./Solicitudes";
 import { Icono, Marca } from "./landing/Iconos";
 import { Aviso, Campo, Cargando, Encabezado, Estado, Vacio, fecha, legible, nombreEstado, num, useAccion } from "./ui";
 import "./landing/landing.css";
@@ -15,6 +16,7 @@ const VER_DISP = ["GENERADOR", "OPERADOR_CENTRO", "TECNICO_EVALUADOR", "COORDINA
 const VER_IND = ["ADMINISTRADOR", "COORDINADOR_LOGISTICO", "OPERADOR_CENTRO", "TECNICO_EVALUADOR", "COMITE_ARQUITECTURA"];
 const VER_RED = ["ADMINISTRADOR", "COORDINADOR_LOGISTICO", "COMITE_ARQUITECTURA"];
 const VER_TRANSF = ["ADMINISTRADOR", "COORDINADOR_LOGISTICO"];
+const VER_SOL = ["GENERADOR", "OPERADOR_CENTRO", "COORDINADOR_LOGISTICO", "ADMINISTRADOR", "COMITE_ARQUITECTURA"];
 const MOVER = ["COORDINADOR_LOGISTICO", "REACONDICIONADOR", "ADMINISTRADOR"];
 const TRATAMIENTO = ["REACONDICIONAMIENTO", "ASIGNADO", "RECICLAJE", "VALORIZADO", "DISPOSICION"];
 const NOMBRE_ROL = {
@@ -396,6 +398,7 @@ export default function App() {
   const tabs = [];
   if (VER_IND.includes(user.rol)) tabs.push(["indicadores", "Indicadores"]);
   if (VER_DISP.includes(user.rol)) tabs.push(["dispositivos", "Dispositivos"], ["lotes", "Lotes"]);
+  if (VER_SOL.includes(user.rol)) tabs.push(["solicitudes", "Solicitudes"]);
   if (VER_TRANSF.includes(user.rol)) tabs.push(["transferencias", "Transferencias"]);
   if (VER_RED.includes(user.rol)) tabs.push(["red", "Red de flujo"]);
   const actual = tabs.some(([k]) => k === tab) ? tab : tabs[0]?.[0];
@@ -428,6 +431,7 @@ export default function App() {
         {actual === "indicadores" && <Indicadores user={user} />}
         {actual === "dispositivos" && <Dispositivos user={user} />}
         {actual === "lotes" && <Lotes user={user} />}
+        {actual === "solicitudes" && <Solicitudes user={user} />}
         {actual === "transferencias" && <Transferencias />}
         {actual === "red" && <Red />}
       </main>
