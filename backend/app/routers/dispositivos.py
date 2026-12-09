@@ -113,10 +113,13 @@ def recibir_lote(lote_id: int, body: RecepcionIn, conn=Depends(get_conn),
 
     conn.execute(
         """INSERT INTO recepcion (solicitud_id, lote_id, centro_id, operador_id, observaciones)
-           VALUES ((SELECT id FROM solicitud_recoleccion WHERE lote_id = %s ORDER BY id DESC LIMIT 1),
+           VALUES ((SELECT id FROM solicitud_recoleccion
+                     WHERE lote_id = %s AND estado IN ('PENDIENTE', 'PROGRAMADA')),
                    %s, %s, %s, %s)""",
         (lote_id, lote_id, body.centro_id, user["id"], body.observaciones))
-    conn.execute("UPDATE solicitud_recoleccion SET estado = 'RECIBIDA' WHERE lote_id = %s", (lote_id,))
+    # La solicitud activa (si la hay) queda RECIBIDA; las canceladas no cambian (RN-09)
+    conn.execute("""UPDATE solicitud_recoleccion SET estado = 'RECIBIDA'
+                     WHERE lote_id = %s AND estado IN ('PENDIENTE', 'PROGRAMADA')""", (lote_id,))
     ids = [r["id"] for r in conn.execute(
         "SELECT id FROM dispositivo WHERE lote_id = %s ORDER BY id", (lote_id,)).fetchall()]
     for dispositivo_id in ids:
