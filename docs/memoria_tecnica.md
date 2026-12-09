@@ -257,7 +257,7 @@ Detalle de cada caso en [`plan_pruebas.md`](plan_pruebas.md); archivos en
 
 ### 10.1 Resultado de las pruebas
 
-- **39/39** pruebas de la API (acceso por rol, registro, transiciones, transferencias, evidencias,
+- **40/40** pruebas de la API (acceso por rol, registro, transiciones, transferencias, evidencias,
   cierre, solicitudes, indicadores, página pública).
 - **6/6** pruebas del algoritmo de flujo máximo.
 - **Todas** las comprobaciones SQL: reglas RN-02..RN-09, vistas e índices, ACID, concurrencia
@@ -298,10 +298,12 @@ eso el porcentaje de cierre es bajo. Sobre los datos demo originales hay 9 equip
   lento (≈ 200 ms) por bcrypt, lo cual es intencional. **Decisión:** no optimizar el hash; repetir
   la medición en AWS.
 - **Concurrencia.** El bloqueo de fila evita actualizaciones perdidas y PostgreSQL resuelve los
-  interbloqueos abortando una sesión. **Hallazgo:** hoy la API convierte en 409 las violaciones de
-  reglas, unicidad, claves foráneas y CHECK, pero no el interbloqueo (40P01) ni el `lock_timeout`
-  (55P03), que llegarían como 500. **Decisión:** agregar esos manejadores en `main.py` para que
-  el usuario reciba un 409 y pueda reintentar.
+  interbloqueos abortando una sesión. **Hallazgo:** la API convertía las violaciones de reglas y
+  de unicidad en 409 (y las de claves foráneas y CHECK en 422), pero el interbloqueo (40P01) y el
+  bloqueo no disponible (55P03) llegaban como 500, y sin `lock_timeout` una petición podía quedar
+  esperando sin límite. **Decisión aplicada:** `lock_timeout` de 3 s en las conexiones y un
+  manejador en `main.py` que responde 409 con un mensaje para reintentar (prueba
+  `test_concurrencia.py`).
 
 ### 10.4 Cambios de diseño derivados del análisis social y ético (criterio 10)
 

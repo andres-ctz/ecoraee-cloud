@@ -28,7 +28,7 @@ ni tokens; las rutas locales se reemplazaron por `<ruta>`.
 
 | Archivo | Requisito / caso | Cómo se genera | Resultado | Tipo |
 |---|---|---|---|:-:|
-| `pytest_api.txt` | RF-INT-01..05, CP-01..05, CP-09, CP-14 | `cd backend && DEMO_PASSWORD=… pytest -v` | 39/39 pruebas aprobadas | D |
+| `pytest_api.txt` | RF-INT-01..05, CP-01..05, CP-09, CP-14 | `cd backend && DEMO_PASSWORD=… pytest -v` | 40/40 pruebas aprobadas (incluye el 409 ante un registro bloqueado) | D |
 | `pytest_flujo_maximo.txt` | RF-MD-04, CP-07, CP-08 | `cd math && pytest -v` | 6/6 pruebas aprobadas | D |
 | `RNF-01_rendimiento_api.md` | RNF-01 | `python -m scripts.medir_rendimiento http://localhost:8011 50 10` | p95 ≤ 234 ms en todas las operaciones, 0 % errores | P |
 

@@ -31,7 +31,7 @@ demo, por eso los conteos crecen entre ejecuciones.
 | CP-14 | Trazabilidad | ✅ | `pytest_api.txt`, `capturas/CP-14_trazabilidad_ciclo_completo.png` |
 | CP-15 | Usabilidad e inclusión | 🟡 | `capturas/CP-15_*.png` |
 
-Resultado global de la ejecución: **39/39 pruebas de la API**, **6/6 del algoritmo** y **todas
+Resultado global de la ejecución: **40/40 pruebas de la API**, **6/6 del algoritmo** y **todas
 las comprobaciones SQL** (reglas, vistas e índices, solicitudes, ACID, concurrencia, respaldo).
 
 ---
@@ -110,7 +110,8 @@ las comprobaciones SQL** (reglas, vistas e índices, solicitudes, ACID, concurre
   PENDIENTE; cuando sí se ejecuta, origen −1, destino +1 y total constante.
 - **Obtenido:** como se esperaba; la transferencia queda en la auditoría. La concurrencia
   (bloqueo de fila, `lock_timeout`, interbloqueo 40P01) y el respaldo con recuperación también
-  pasan.
+  pasan. En la API, `test_registro_bloqueado_es_409_y_se_puede_reintentar` comprueba que un
+  equipo bloqueado por otra sesión devuelve 409 tras el `lock_timeout` de 3 s, sin dejar cambios.
 - **Evidencia:** `evidence/base_datos/05_acid.txt`, `05_concurrencia.txt`,
   `respaldo_y_recuperacion.txt`, `02_reglas.txt`, `evidence/capturas/CP-05_transferencias.png`;
   análisis en `docs/base_datos/pruebas_acid.md`.
@@ -257,6 +258,7 @@ las comprobaciones SQL** (reglas, vistas e índices, solicitudes, ACID, concurre
 |---|---|---|---|
 | Programada y Recibida se confundían | CP-15 | chip propio para Programada | ✅ captura móvil |
 | Tabla de solicitudes ilegible en móvil | CP-15 | desplazamiento horizontal contenido | ✅ `scrollX` = 0 |
+| La API respondía 500 ante interbloqueo (40P01) o bloqueo no disponible (55P03), y sin `lock_timeout` una petición podía quedar esperando indefinidamente | CP-05 / revisión de `main.py` | `lock_timeout` de 3 s en el pool y manejador que responde 409 con mensaje de reintento | ✅ `test_concurrencia.py` |
 | Fila de roles en AE decía que el administrador podía evaluar | revisión de documentos | solo el técnico evalúa (RN-02) | ✅ `02_reglas.txt` |
 
 ## Limitaciones

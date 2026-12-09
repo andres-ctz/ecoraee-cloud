@@ -97,7 +97,9 @@ estado mezclado.
 
 **Prevención en el código:** los procedimientos bloquean siempre en el mismo orden, primero la
 transferencia y después sus equipos. Para un cliente, `40P01` y `55P03` son errores que se
-resuelven **reintentando** la operación completa.
+resuelven **reintentando** la operación completa. La API fija `lock_timeout = 3 s` en sus
+conexiones (`backend/app/db.py`) y responde **409** con un mensaje de reintento ante `40P01`,
+`55P03` y `40001` (`backend/app/main.py`, prueba `backend/tests/test_concurrencia.py`).
 
 ## 5. Respaldo y recuperación (`respaldo_y_recuperacion.sh`)
 
