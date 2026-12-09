@@ -1,0 +1,16 @@
+BEGIN
+CREATE FUNCTION
+NOTICE:  OK  bloqueado -> RN-02: solo un técnico evaluador activo puede registrar una evaluación
+NOTICE:  OK  bloqueado -> RN-02: la clasificación debe provenir de una evaluación técnica registrada
+NOTICE:  OK  bloqueado -> RN-04: un dispositivo no recuperable (o sin clasificar) no puede asignarse a un beneficiario
+NOTICE:  OK  bloqueado -> RN-05: el flujo de la arista 1 supera su capacidad
+NOTICE:  OK  bloqueado -> RN-03: algún dispositivo no está en el centro de origen
+NOTICE:  OK  bloqueado -> RN-03: la transferencia no puede cerrarse sin evidencia
+NOTICE:  OK  transferencia atómica ejecutada
+NOTICE:  OK  bloqueado -> RN-05: la transferencia (99.00 kg) supera la capacidad disponible de la arista (37.00 kg)
+NOTICE:  OK  bloqueado -> RN-08: para cerrar, el dispositivo debe estar ASIGNADO, VALORIZADO o en DISPOSICION (está REGISTRADO)
+NOTICE:  OK  bloqueado -> RN-08: el destino final no corresponde al tratamiento (REACONDICIONADO_ASIGNADO)
+NOTICE:  OK  cierre de trazabilidad registrado
+NOTICE:  OK  auditoría registrada
+DO
+ROLLBACK

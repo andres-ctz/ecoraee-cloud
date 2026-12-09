@@ -1,0 +1,17 @@
+BEGIN
+CREATE FUNCTION
+NOTICE:  OK  bloqueado -> RN-09: la solicitud debe dirigirse a un centro de acopio activo
+NOTICE:  OK  bloqueado -> RN-09: una solicitud nueva empieza en PENDIENTE
+NOTICE:  OK  solicitud creada en PENDIENTE
+NOTICE:  OK  bloqueado -> RN-09: el lote ya tiene una solicitud activa
+NOTICE:  OK  bloqueado -> RN-09: programar exige una fecha posterior a la creación de la solicitud
+NOTICE:  OK  bloqueado -> RN-09: programar exige una fecha posterior a la creación de la solicitud
+NOTICE:  OK  programada y reprogramada
+NOTICE:  OK  bloqueado -> RN-09: transición de solicitud no permitida: PROGRAMADA -> PENDIENTE
+NOTICE:  OK  bloqueado -> RN-09: la solicitud ya está CANCELADA y no admite cambios
+NOTICE:  OK  cancelada y bloqueada
+NOTICE:  OK  nueva solicitud tras cancelar
+NOTICE:  OK  bloqueado -> RN-09: el lote ya fue recibido en un centro
+NOTICE:  OK  auditoría registrada
+DO
+ROLLBACK

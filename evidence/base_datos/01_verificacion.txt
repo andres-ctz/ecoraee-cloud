@@ -1,0 +1,52 @@
+--- Tablas y conteos
+          t          | count 
+---------------------+-------
+ organizacion        |     8
+ usuario             |    11
+ centro              |     7
+ dispositivo         |   113
+ historial_estado    |   256
+ evaluacion_tecnica  |    20
+ cierre_trazabilidad |     9
+ arista_red          |    20
+(8 rows)
+
+--- Dispositivos por estado
+       codigo        | count 
+---------------------+-------
+ REGISTRADO          |    25
+ RECOLECTADO         |    68
+ EVALUADO            |     3
+ REACONDICIONAMIENTO |     2
+ ASIGNADO            |     3
+ RECICLAJE           |     2
+ DISPOSICION         |     1
+ CERRADO             |     9
+(8 rows)
+
+--- Historial del dispositivo 1
+        desde        |        hasta        
+---------------------+---------------------
+                     | REGISTRADO
+ REGISTRADO          | RECOLECTADO
+ RECOLECTADO         | EVALUADO
+ EVALUADO            | REACONDICIONAMIENTO
+ REACONDICIONAMIENTO | ASIGNADO
+ ASIGNADO            | CERRADO
+(6 rows)
+
+--- Prueba: transicion invalida (dispositivo 12 REGISTRADO -> CERRADO)
+NOTICE:  OK bloqueado: Transición no permitida para el dispositivo 12: REGISTRADO -> CERRADO
+DO
+--- Prueba: evaluar sin clasificacion
+NOTICE:  OK bloqueado: El dispositivo 12 no puede pasar a EVALUADO sin clasificación técnica
+DO
+--- Prueba: rollback atomico (estado de 12 tras el fallo)
+   codigo   
+------------
+ REGISTRADO
+(1 row)
+
+--- Prueba: duplicado de serie
+NOTICE:  OK duplicado bloqueado
+DO

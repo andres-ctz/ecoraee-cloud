@@ -1,0 +1,23 @@
+1) Garantías de durabilidad del motor
+   fsync = on
+   full_page_writes = on
+   synchronous_commit = on
+   wal_level = replica
+   Con fsync y synchronous_commit activos, un COMMIT confirmado ya está en el WAL en disco.
+
+2) Respaldo lógico completo (pg_dump, formato custom comprimido)
+OK    respaldo: database/respaldo/salida/ecoraee_20261209_120724.dump (124K)
+   25 tablas; filas totales: 1366
+
+3) Simulacro: restaurar el respaldo en una base nueva (ecoraee_simulacro)
+OK    la base restaurada tiene las mismas filas en las 25 tablas
+
+4) Falla simulada: se pierden los datos operativos del simulacro
+OK    pérdida simulada: dispositivo, historial, evidencias y transferencias vacías
+
+5) Recuperación desde el respaldo
+OK    recuperado: los conteos vuelven a coincidir con la base original
+OK    integridad: ningún dispositivo con estado o lote inexistente
+OK    base de simulacro eliminada; la base ecoraee no se tocó
+
+Respaldo y recuperación: todas las comprobaciones pasaron
