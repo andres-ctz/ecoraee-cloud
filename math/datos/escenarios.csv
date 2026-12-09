@@ -1,0 +1,21 @@
+escenario_id,escenario,origen_id,origen,destino_id,destino,capacidad_kg_mes
+1,Escenario base,1,Acopio Campus Norte,3,Taller de Reacondicionamiento,40
+1,Escenario base,1,Acopio Campus Norte,4,Planta de Reciclaje Verde Andino,60
+1,Escenario base,2,Acopio Campus Sur,3,Taller de Reacondicionamiento,30
+1,Escenario base,2,Acopio Campus Sur,4,Planta de Reciclaje Verde Andino,50
+1,Escenario base,2,Acopio Campus Sur,5,Disposición Controlada Demo,20
+1,Escenario base,3,Taller de Reacondicionamiento,6,Fundación Tecnología para Todos,35
+1,Escenario base,3,Taller de Reacondicionamiento,7,Escuela Rural Los Pinos,25
+1,Escenario base,4,Planta de Reciclaje Verde Andino,5,Disposición Controlada Demo,25
+2,Escenario ampliado,1,Acopio Campus Norte,3,Taller de Reacondicionamiento,40
+2,Escenario ampliado,1,Acopio Campus Norte,4,Planta de Reciclaje Verde Andino,60
+2,Escenario ampliado,2,Acopio Campus Sur,3,Taller de Reacondicionamiento,30
+2,Escenario ampliado,2,Acopio Campus Sur,4,Planta de Reciclaje Verde Andino,50
+2,Escenario ampliado,2,Acopio Campus Sur,5,Disposición Controlada Demo,20
+2,Escenario ampliado,3,Taller de Reacondicionamiento,6,Fundación Tecnología para Todos,50
+2,Escenario ampliado,3,Taller de Reacondicionamiento,7,Escuela Rural Los Pinos,40
+2,Escenario ampliado,4,Planta de Reciclaje Verde Andino,5,Disposición Controlada Demo,60
+3,Falla del taller,1,Acopio Campus Norte,4,Planta de Reciclaje Verde Andino,60
+3,Falla del taller,2,Acopio Campus Sur,4,Planta de Reciclaje Verde Andino,50
+3,Falla del taller,2,Acopio Campus Sur,5,Disposición Controlada Demo,20
+3,Falla del taller,4,Planta de Reciclaje Verde Andino,5,Disposición Controlada Demo,25
