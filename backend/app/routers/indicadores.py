@@ -51,17 +51,8 @@ def detalle(conn=Depends(get_conn), _: dict = Depends(puede_ver)):
     # b) Por centro: carga actual = equipos ubicados en el centro que aún no cierran su trazabilidad.
     #    capacidad_utilizada_pct = 100 * peso_kg / capacidad_kg_periodo (NULL si la capacidad es 0).
     #    Nunca es negativa: peso_kg > 0 y capacidad_kg_periodo >= 0 por restricciones del esquema.
-    por_centro = conn.execute(
-        """SELECT c.id, c.nombre AS centro, t.codigo AS tipo, c.activo, c.capacidad_kg_periodo,
-                  count(d.id) AS cantidad, coalesce(sum(d.peso_kg), 0) AS peso_kg,
-                  CASE WHEN c.capacidad_kg_periodo > 0
-                       THEN round(100 * coalesce(sum(d.peso_kg), 0) / c.capacidad_kg_periodo, 1)
-                  END AS capacidad_utilizada_pct
-             FROM centro c
-             JOIN tipo_centro t ON t.id = c.tipo_centro_id
-             LEFT JOIN dispositivo d ON d.centro_actual_id = c.id
-                   AND d.estado_id <> (SELECT id FROM estado WHERE codigo = 'CERRADO')
-            GROUP BY c.id, t.codigo ORDER BY c.id""").fetchall()
+    #    El cálculo vive en la vista v_inventario_centro (database/init/07_vistas.sql).
+    por_centro = conn.execute("SELECT * FROM v_inventario_centro ORDER BY id").fetchall()
 
     # c) Cierres de trazabilidad por tipo de destino (los tres valores del CHECK, aunque estén en cero).
     por_destino = conn.execute(
