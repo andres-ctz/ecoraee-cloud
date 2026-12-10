@@ -1,0 +1,20 @@
+# Contexto de construcción de la imagen de la API (raíz del repo): solo hace falta backend/ y math/.
+.env
+.env.*
+*.pem
+*.key
+.git
+.claude
+.impeccable
+**/venv
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/node_modules
+frontend
+docs
+evidence
+database
+backend/almacen_local
+backend/tests
+math/resultados
