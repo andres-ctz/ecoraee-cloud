@@ -3,9 +3,10 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, Upl
 
 from ..config import settings
 from ..db import get_conn
-from ..deps import (ADMIN, COMITE, COORDINADOR, OPERADOR, TECNICO, get_current_user, require_roles)
+from ..clientes import verificar_dispositivo
+from ..deps import (ADMIN, COMITE, COORDINADOR, OPERADOR, TECNICO, get_current_user, oauth2, puede_consultar,
+                    require_roles)
 from ..storage import clave_nueva, detectar_tipo, get_storage
-from .dispositivos import _obtener_visible, puede_consultar
 
 router = APIRouter(tags=["Evidencias"])
 
@@ -18,7 +19,8 @@ VER_TRANSFERENCIA = (COORDINADOR, ADMIN, COMITE, OPERADOR)
 @router.post("/evidencias", status_code=201)
 def subir(archivo: UploadFile = File(...), proposito: str = Form(...),
           dispositivo_id: int | None = Form(None), transferencia_id: int | None = Form(None),
-          conn=Depends(get_conn), user: dict = Depends(require_roles(TECNICO, OPERADOR, COORDINADOR, ADMIN))):
+          conn=Depends(get_conn), user: dict = Depends(require_roles(TECNICO, OPERADOR, COORDINADOR, ADMIN)),
+          token: str = Depends(oauth2)):
     proposito = proposito.upper()
     if proposito not in PROPOSITOS[user["rol"]]:
         raise HTTPException(status_code=403, detail="Tu rol no puede subir evidencias con ese propósito")
@@ -38,8 +40,7 @@ def subir(archivo: UploadFile = File(...), proposito: str = Form(...),
             raise HTTPException(status_code=404, detail="Transferencia no encontrada")
         prefijo, dispositivo_id = f"transferencia-{transferencia_id}", None
     else:
-        if not conn.execute("SELECT 1 FROM dispositivo WHERE id = %s", (dispositivo_id,)).fetchone():
-            raise HTTPException(status_code=404, detail="Dispositivo no encontrado")
+        verificar_dispositivo(conn, user, token, dispositivo_id)   # lo decide trazabilidad-service
         prefijo, transferencia_id = f"dispositivo-{dispositivo_id}", None
     nombre = archivo.filename or "archivo"
     clave = clave_nueva(prefijo, nombre)
@@ -57,8 +58,9 @@ def subir(archivo: UploadFile = File(...), proposito: str = Form(...),
 
 
 @router.get("/dispositivos/{dispositivo_id}/evidencias")
-def listar(dispositivo_id: int, conn=Depends(get_conn), user: dict = Depends(puede_consultar)):
-    _obtener_visible(conn, user, dispositivo_id)
+def listar(dispositivo_id: int, conn=Depends(get_conn), user: dict = Depends(puede_consultar),
+           token: str = Depends(oauth2)):
+    verificar_dispositivo(conn, user, token, dispositivo_id)
     return conn.execute(
         """SELECT e.id, e.tipo, e.proposito, e.nombre_archivo, e.subida_por AS subida_por_id,
                   u.nombre_completo AS subida_por, e.subida_en
@@ -66,30 +68,32 @@ def listar(dispositivo_id: int, conn=Depends(get_conn), user: dict = Depends(pue
             WHERE e.dispositivo_id = %s ORDER BY e.id""", (dispositivo_id,)).fetchall()
 
 
-def _evidencia_visible(conn, user: dict, evidencia_id: int) -> dict:
+def _evidencia_visible(conn, user: dict, token: str, evidencia_id: int) -> dict:
     ev = conn.execute("SELECT * FROM evidencia WHERE id = %s", (evidencia_id,)).fetchone()
     if not ev:
         raise HTTPException(status_code=404, detail="Evidencia no encontrada")
     if ev["dispositivo_id"] is not None:
-        _obtener_visible(conn, user, ev["dispositivo_id"])        # un generador solo ve lo de su organización
+        verificar_dispositivo(conn, user, token, ev["dispositivo_id"])   # un generador solo ve lo de su organización
     elif user["rol"] not in VER_TRANSFERENCIA:
         raise HTTPException(status_code=403, detail="Tu rol no puede ver esta evidencia")
     return ev
 
 
 @router.get("/evidencias/{evidencia_id}/acceso")
-def acceso(evidencia_id: int, conn=Depends(get_conn), user: dict = Depends(get_current_user)):
+def acceso(evidencia_id: int, conn=Depends(get_conn), user: dict = Depends(get_current_user),
+           token: str = Depends(oauth2)):
     """Devuelve una URL temporal (S3) o la ruta autenticada de la API (modo local)."""
-    ev = _evidencia_visible(conn, user, evidencia_id)
+    ev = _evidencia_visible(conn, user, token, evidencia_id)
     return {"url": get_storage().url_descarga(ev["clave_s3"], evidencia_id),
             "expira_en": settings.presign_expires if settings.storage_backend == "s3" else None}
 
 
 @router.get("/evidencias/{evidencia_id}/archivo")
-def archivo_local(evidencia_id: int, conn=Depends(get_conn), user: dict = Depends(get_current_user)):
+def archivo_local(evidencia_id: int, conn=Depends(get_conn), user: dict = Depends(get_current_user),
+                  token: str = Depends(oauth2)):
     if settings.storage_backend != "local":
         raise HTTPException(status_code=404, detail="Disponible solo con almacenamiento local")
-    ev = _evidencia_visible(conn, user, evidencia_id)
+    ev = _evidencia_visible(conn, user, token, evidencia_id)
     try:
         datos = get_storage().leer(ev["clave_s3"])
     except FileNotFoundError:
@@ -98,8 +102,9 @@ def archivo_local(evidencia_id: int, conn=Depends(get_conn), user: dict = Depend
 
 
 @router.delete("/evidencias/{evidencia_id}", status_code=204)
-def eliminar(evidencia_id: int, conn=Depends(get_conn), user: dict = Depends(require_roles(TECNICO, OPERADOR, COORDINADOR, ADMIN))):
-    ev = _evidencia_visible(conn, user, evidencia_id)
+def eliminar(evidencia_id: int, conn=Depends(get_conn), user: dict = Depends(require_roles(TECNICO, OPERADOR, COORDINADOR, ADMIN)),
+             token: str = Depends(oauth2)):
+    ev = _evidencia_visible(conn, user, token, evidencia_id)
     if user["rol"] != ADMIN and ev["subida_por"] != user["id"]:
         raise HTTPException(status_code=403, detail="Solo quien la subió (o un administrador) puede eliminarla")
     if conn.execute("SELECT 1 FROM cierre_trazabilidad WHERE evidencia_id = %s", (evidencia_id,)).fetchone():
