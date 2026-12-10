@@ -3,7 +3,7 @@ import os
 import pytest
 
 from app.config import settings
-from tests.conftest import nuevo_dispositivo
+from tests.conftest import nuevo_dispositivo, solo_en_proceso
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 64
 PDF = b"%PDF-1.4\n" + b"0" * 64
@@ -44,6 +44,7 @@ def test_rechaza_archivo_falso_y_tipo_no_permitido(client, h, lote_recibido):
     assert subir(client, h["tecnico"], b"MZ" + b"0" * 64, nombre="virus.exe", proposito="EVALUACION", dispositivo_id=d).status_code == 415
 
 
+@solo_en_proceso
 def test_limite_de_tamano(client, h, lote_recibido, monkeypatch):
     monkeypatch.setattr(settings, "max_upload_mb", 0)
     d = lote_recibido["dispositivos"][0]
