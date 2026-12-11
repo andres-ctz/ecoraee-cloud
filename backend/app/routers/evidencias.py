@@ -68,6 +68,19 @@ def listar(dispositivo_id: int, conn=Depends(get_conn), user: dict = Depends(pue
             WHERE e.dispositivo_id = %s ORDER BY e.id""", (dispositivo_id,)).fetchall()
 
 
+@router.get("/transferencias/{transferencia_id}/evidencias")
+def listar_de_transferencia(transferencia_id: int, conn=Depends(get_conn),
+                            user: dict = Depends(require_roles(*VER_TRANSFERENCIA))):
+    """Actas de una transferencia, para verlas o descargarlas antes y después de ejecutarla."""
+    if not conn.execute("SELECT 1 FROM transferencia WHERE id = %s", (transferencia_id,)).fetchone():
+        raise HTTPException(status_code=404, detail="Transferencia no encontrada")
+    return conn.execute(
+        """SELECT e.id, e.tipo, e.proposito, e.nombre_archivo, e.subida_por AS subida_por_id,
+                  u.nombre_completo AS subida_por, e.subida_en
+             FROM evidencia e JOIN usuario u ON u.id = e.subida_por
+            WHERE e.transferencia_id = %s ORDER BY e.id""", (transferencia_id,)).fetchall()
+
+
 def _evidencia_visible(conn, user: dict, token: str, evidencia_id: int) -> dict:
     ev = conn.execute("SELECT * FROM evidencia WHERE id = %s", (evidencia_id,)).fetchone()
     if not ev:
