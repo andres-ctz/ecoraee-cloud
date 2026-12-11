@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     local_storage_dir: str = "almacen_local"
     max_upload_mb: int = 5
     presign_expires: int = 300
+    # Microservicios: URL interna de trazabilidad-service (p. ej. http://trazabilidad:8000).
+    # Vacía = modo monolito (evidencias consulta los dispositivos en el mismo proceso).
+    trazabilidad_url: str = ""
 
     @property
     def dsn(self) -> str:

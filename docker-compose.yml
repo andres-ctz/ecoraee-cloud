@@ -1,5 +1,38 @@
-# EcoRAEE Cloud - entorno local de desarrollo.
-# Por ahora solo levanta PostgreSQL; el backend y el frontend corren fuera de Docker.
+# EcoRAEE Cloud - arquitectura de microservicios en Docker Compose.
+#
+#   navegador ──▶ frontend (:8080)            React compilado, servido por nginx
+#   navegador ──▶ gateway  (:8000)  ──┬──▶ auth          /auth
+#                                     ├──▶ trazabilidad  /lotes /dispositivos /transferencias /solicitudes /catalogos
+#                                     ├──▶ evidencias    /evidencias  (consulta a trazabilidad por HTTP)
+#                                     ├──▶ red           /red
+#                                     └──▶ indicadores   /indicadores /publico
+#                     todos los servicios ──▶ db (PostgreSQL 16, reglas de negocio en triggers)
+#
+# Todo:              docker compose up -d --build       (requiere .env, copiar de .env.example)
+# Solo la base:      docker compose up -d db            (desarrollo con uvicorn app.main:app)
+# Detalle y decisiones: docs/arquitectura_microservicios.md
+
+x-servicio-api: &servicio-api
+  build:
+    context: .
+    dockerfile: backend/Dockerfile
+  image: ecoraee-api:latest
+  restart: unless-stopped
+  depends_on:
+    db:
+      condition: service_healthy
+  networks: [interna]
+
+x-entorno-api: &entorno-api
+  DB_HOST: db
+  DB_PORT: 5432
+  DB_NAME: ${DB_NAME:-ecoraee}
+  DB_USER: ${DB_USER:-ecoraee_admin}
+  DB_PASSWORD: ${DB_PASSWORD:?Define DB_PASSWORD en el archivo .env}
+  JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en el archivo .env}
+  JWT_EXPIRE_MINUTES: ${JWT_EXPIRE_MINUTES:-60}
+  CORS_ORIGINS: http://localhost:8080,http://localhost:5173
+
 services:
   db:
     image: postgres:16
@@ -20,6 +53,79 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    networks: [interna]
+
+  auth:
+    <<: *servicio-api
+    environment:
+      <<: *entorno-api
+      SERVICIO: auth
+
+  trazabilidad:
+    <<: *servicio-api
+    environment:
+      <<: *entorno-api
+      SERVICIO: trazabilidad
+
+  evidencias:
+    <<: *servicio-api
+    environment:
+      <<: *entorno-api
+      SERVICIO: evidencias
+      TRAZABILIDAD_URL: http://trazabilidad:8000     # comunicación entre servicios
+      STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
+      S3_BUCKET_EVIDENCIAS: ${S3_BUCKET_EVIDENCIAS:-}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+    volumes:
+      - evidencias:/srv/backend/almacen_local          # archivos en modo local
+    depends_on:
+      db:
+        condition: service_healthy
+      trazabilidad:
+        condition: service_healthy
+
+  red:
+    <<: *servicio-api
+    environment:
+      <<: *entorno-api
+      SERVICIO: red
+
+  indicadores:
+    <<: *servicio-api
+    environment:
+      <<: *entorno-api
+      SERVICIO: indicadores
+
+  gateway:
+    image: nginx:1.27.5-alpine   # 1.27.3 o superior: "resolve" en upstream
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"   # única puerta de entrada a la API
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/conf.d/default.conf:ro,z
+    depends_on:
+      auth:          { condition: service_healthy }
+      trazabilidad:  { condition: service_healthy }
+      evidencias:    { condition: service_healthy }
+      red:           { condition: service_healthy }
+      indicadores:   { condition: service_healthy }
+    networks: [interna]
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:8000
+    image: ecoraee-frontend:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"
+    depends_on: [gateway]
+    networks: [interna]
+
+networks:
+  interna:
 
 volumes:
   pgdata:
+  evidencias:

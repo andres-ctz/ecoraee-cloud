@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
-import { api, apiBlob } from "./api";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api } from "./api";
 import { Icono } from "./landing/Iconos";
-import { Archivo, Aviso, Campo, Encabezado, Estado, Vacio, fecha, num, useAccion } from "./ui";
+import { ArchivoConVista, Visor, detenerEscape, problemaArchivo, useVerEvidencia } from "./Previsualizacion";
+import { Aviso, Campo, Encabezado, Estado, Vacio, fecha, num, useAccion } from "./ui";
 
 const PROPOSITOS = { TECNICO_EVALUADOR: ["EVALUACION"], OPERADOR_CENTRO: ["RECEPCION"], COORDINADOR_LOGISTICO: ["CIERRE"], ADMINISTRADOR: ["RECEPCION", "EVALUACION", "CIERRE"] };
 const NOMBRE_PROPOSITO = { RECEPCION: "Recepción", EVALUACION: "Evaluación", CIERRE: "Cierre", TRANSFERENCIA: "Transferencia" };
@@ -11,24 +12,19 @@ export function Evidencias({ dispositivoId, user, onCambio }) {
   const [lista, setLista] = useState([]);
   const [archivo, setArchivo] = useState(null);
   const [prop, setProp] = useState("");
-  const [vista, setVista] = useState(null);
-  const [clave, setClave] = useState(0);
+  const { vista, abrir, cerrar, error } = useVerEvidencia();
   const [msg, ejecutar] = useAccion();
   const permitidos = PROPOSITOS[user.rol] || [];
   const cargar = useCallback(() => api(`/dispositivos/${dispositivoId}/evidencias`).then(setLista), [dispositivoId]);
-  useEffect(() => { setVista(null); cargar(); }, [cargar]);
+  useEffect(() => { cerrar(); cargar(); }, [cargar, cerrar]);
   const subir = () => ejecutar(async () => {
     const f = new FormData();
     f.append("archivo", archivo); f.append("proposito", prop || permitidos[0]); f.append("dispositivo_id", dispositivoId);
     await api("/evidencias", { method: "POST", formData: f });
-    setArchivo(null); setClave(clave + 1); cargar(); onCambio?.();
+    setArchivo(null); cargar(); onCambio?.();
   }, "Evidencia subida");
-  const ver = (e) => ejecutar(async () => {
-    const { url } = await api(`/evidencias/${e.id}/acceso`);   // S3: URL prefirmada; local: ruta de la API
-    setVista({ id: e.id, url: url.startsWith("http") ? url : await apiBlob(url), pdf: e.nombre_archivo.toLowerCase().endsWith(".pdf") });
-  }, "");
   const eliminar = (e) => window.confirm(`¿Eliminar «${e.nombre_archivo}»?`) && ejecutar(async () => {
-    await api(`/evidencias/${e.id}`, { method: "DELETE" }); setVista(null); cargar(); onCambio?.();
+    await api(`/evidencias/${e.id}`, { method: "DELETE" }); cerrar(); cargar(); onCambio?.();
   }, "Evidencia eliminada");
   return (
     <section className="bloque">
@@ -42,7 +38,7 @@ export function Evidencias({ dispositivoId, user, onCambio }) {
                 <small>{NOMBRE_PROPOSITO[e.proposito] || e.proposito} · {e.subida_por} · {fecha(e.subida_en)}</small>
               </div>
               <span className="acciones-fila">
-                <button className="boton-icono" onClick={() => ver(e)} aria-label={`Ver ${e.nombre_archivo}`}><Icono nombre="ver" size={18} /></button>
+                <button className="boton-icono" onClick={() => abrir(e)} aria-label={`Ver o descargar ${e.nombre_archivo}`} title="Ver o descargar"><Icono nombre="ver" size={18} /></button>
                 {(user.rol === "ADMINISTRADOR" || e.subida_por_id === user.id) && (
                   <button className="boton-icono peligro" onClick={() => eliminar(e)} aria-label={`Eliminar ${e.nombre_archivo}`}><Icono nombre="borrar" size={18} /></button>
                 )}
@@ -51,15 +47,11 @@ export function Evidencias({ dispositivoId, user, onCambio }) {
           ))}
         </ul>
       )}
-      {vista && (
-        <div className="vista-evidencia">
-          {vista.pdf ? <iframe title="Evidencia" src={vista.url} /> : <img alt="Evidencia seleccionada" src={vista.url} />}
-          <button className="boton boton-suave boton-chico" onClick={() => setVista(null)}><Icono nombre="cerrar" size={16} />Cerrar vista</button>
-        </div>
-      )}
+      <Visor archivo={vista} onCerrar={cerrar} />
+      {error && <Aviso msg={{ ok: false, text: error }} />}
       {permitidos.length > 0 && (
         <div className="fila">
-          <Archivo key={clave} texto="Elegir archivo" nombre={archivo?.name} onArchivo={setArchivo} />
+          <ArchivoConVista archivo={archivo} onArchivo={setArchivo} />
           {permitidos.length > 1 && (
             <Campo etiqueta="Propósito" className="campo-linea">
               <select value={prop || permitidos[0]} onChange={(e) => setProp(e.target.value)}>
@@ -67,7 +59,7 @@ export function Evidencias({ dispositivoId, user, onCambio }) {
               </select>
             </Campo>
           )}
-          <button className="boton boton-primario boton-chico" disabled={!archivo} onClick={subir}>Subir evidencia</button>
+          <button className="boton boton-primario boton-chico" disabled={!archivo || !!problemaArchivo(archivo)} onClick={subir}>Subir evidencia</button>
         </div>
       )}
       <Aviso msg={msg} />
@@ -106,6 +98,7 @@ export function EditarBorrar({ d, user, onCambio, onBorrado }) {
 }
 
 export function Cierre({ d, user, onCambio, version }) {
+  const visor = useVerEvidencia();
   const [evs, setEvs] = useState([]);
   const [centros, setCentros] = useState([]);
   const [ev, setEv] = useState("");
@@ -118,6 +111,7 @@ export function Cierre({ d, user, onCambio, version }) {
     api("/catalogos/centros").then((c) => setCentros(c.filter((x) => x.tipo === DESTINO[d.estado])));
   }, [aplica, d.id, d.estado, version]);
   if (!aplica) return null;
+  const elegida = evs.find((e) => String(e.id) === String(ev));
   const cerrar = () => ejecutar(async () => {
     await api(`/dispositivos/${d.id}/cierre`, { method: "POST", json: { centro_destino_id: Number(centro), evidencia_id: Number(ev) } });
     onCambio();
@@ -137,7 +131,16 @@ export function Cierre({ d, user, onCambio, version }) {
           </select>
         </Campo>
       </div>
-      <button className="boton boton-primario boton-chico" disabled={!centro || !ev} onClick={cerrar}>Cerrar trazabilidad</button>
+      <div className="fila">
+        {elegida && (
+          <button className="boton boton-suave boton-chico" onClick={() => visor.abrir(elegida)}>
+            <Icono nombre="ver" size={18} />Ver evidencia elegida
+          </button>
+        )}
+        <button className="boton boton-primario boton-chico" disabled={!centro || !ev} onClick={cerrar}>Cerrar trazabilidad</button>
+      </div>
+      <Visor archivo={visor.vista} onCerrar={visor.cerrar} />
+      {visor.error && <Aviso msg={{ ok: false, text: visor.error }} />}
       <Aviso msg={msg} />
     </section>
   );
@@ -150,6 +153,7 @@ export function Transferencias() {
   const [destino, setDestino] = useState("");
   const [equipos, setEquipos] = useState([]);
   const [sel, setSel] = useState([]);
+  const [actas, setActas] = useState(null);   // transferencia cuya ventana de actas está abierta
   const [msg, ejecutar] = useAccion();
   const cargar = () => api("/transferencias").then(setLista);
   const cargarEquipos = () => (origen ? api(`/dispositivos?centro_id=${origen}&limit=200`).then(setEquipos) : setEquipos([]));
@@ -160,11 +164,6 @@ export function Transferencias() {
     await api("/transferencias", { method: "POST", json: { centro_origen_id: Number(origen), centro_destino_id: Number(destino), dispositivos: sel } });
     setSel([]); cargar();
   }, "Transferencia creada: falta subir el acta y ejecutarla");
-  const subirActa = (t, file) => file && ejecutar(async () => {
-    const f = new FormData();
-    f.append("archivo", file); f.append("proposito", "TRANSFERENCIA"); f.append("transferencia_id", t.id);
-    await api("/evidencias", { method: "POST", formData: f }); cargar();
-  }, `Acta subida a la transferencia ${t.id}`);
   const ejecutarT = (t) => ejecutar(async () => {
     await api(`/transferencias/${t.id}/ejecutar`, { method: "POST" }); cargar(); cargarEquipos();
   }, `Transferencia ${t.id} ejecutada: los equipos cambiaron de centro`);
@@ -217,10 +216,15 @@ export function Transferencias() {
                   <tr key={t.id}>
                     <td className="num">{t.id}</td><td>{t.origen} <span className="tenue">→</span> {t.destino}</td>
                     <td><span className={`chip ${t.estado === "PENDIENTE" ? "chip-oro" : "chip-verde"}`}>{t.estado === "PENDIENTE" ? "Pendiente" : t.estado[0] + t.estado.slice(1).toLowerCase()}</span></td>
-                    <td className="num">{t.equipos}</td><td className="num">{num(t.peso_kg, 2)}</td><td className="num">{t.evidencias}</td>
+                    <td className="num">{t.equipos}</td><td className="num">{num(t.peso_kg, 2)}</td><td className="num">
+                      <button className="boton boton-suave boton-chico boton-actas" onClick={() => setActas(t)}
+                        aria-label={`Actas de la transferencia ${t.id}: ${t.evidencias}`} title="Ver, descargar o subir actas">
+                        <Icono nombre="clip" size={16} />{t.evidencias}
+                      </button>
+                    </td>
                     <td>{t.estado === "PENDIENTE" && (
                       <span className="acciones-fila">
-                        <Archivo texto="Subir acta" onArchivo={(f) => subirActa(t, f)} />
+                        <button className="boton boton-suave boton-chico" onClick={() => setActas(t)}><Icono nombre="subir" size={18} />Subir acta</button>
                         <button className="boton boton-primario boton-chico" disabled={t.evidencias === 0} onClick={() => ejecutarT(t)}
                           title={t.evidencias === 0 ? "Sube el acta antes de ejecutar" : undefined}>Ejecutar</button>
                       </span>
@@ -232,6 +236,62 @@ export function Transferencias() {
           </div>
         )}
       </section>
+      {actas && <ActasTransferencia t={actas} onCerrar={() => setActas(null)} onCambio={cargar} />}
     </>
+  );
+}
+
+// Ventana de actas de una transferencia: lista con vista y descarga; si está pendiente, subir con previsualización.
+function ActasTransferencia({ t, onCerrar, onCambio }) {
+  const ref = useRef(null);
+  const [lista, setLista] = useState(null);
+  const [archivo, setArchivo] = useState(null);
+  const visor = useVerEvidencia();
+  const [msg, ejecutar] = useAccion();
+  const cargar = useCallback(() => api(`/transferencias/${t.id}/evidencias`).then(setLista), [t.id]);
+  useEffect(() => { if (!ref.current.open) ref.current.showModal(); cargar(); }, [cargar]);
+  const subir = () => ejecutar(async () => {
+    const f = new FormData();
+    f.append("archivo", archivo); f.append("proposito", "TRANSFERENCIA"); f.append("transferencia_id", t.id);
+    await api("/evidencias", { method: "POST", formData: f });
+    setArchivo(null); cargar(); onCambio();
+  }, "Acta subida: ya puedes ejecutar la transferencia");
+  return (
+    <dialog ref={ref} className="visor visor-actas" onClose={onCerrar} onKeyDown={detenerEscape} aria-label={`Actas de la transferencia ${t.id}`}
+      onClick={(e) => e.target === ref.current && ref.current.close()}>
+      <div className="visor-caja">
+        <header className="visor-cabeza">
+          <Icono nombre="clip" size={20} />
+          <b>Actas · transferencia #{t.id}<small>{t.origen} → {t.destino}</small></b>
+          <button className="boton-icono" onClick={() => ref.current.close()} aria-label="Cerrar"><Icono nombre="cerrar" size={20} /></button>
+        </header>
+        <div className="actas-cuerpo">
+          {!lista ? null : lista.length === 0 ? <Vacio>Esta transferencia aún no tiene actas.</Vacio> : (
+            <ul className="evidencias">
+              {lista.map((e) => (
+                <li key={e.id} className={visor.vista?.id === e.id ? "activa" : ""}>
+                  <div><b>{e.nombre_archivo}</b><small>{e.subida_por} · {fecha(e.subida_en)}</small></div>
+                  <span className="acciones-fila">
+                    <button className="boton-icono" onClick={() => visor.abrir(e)} aria-label={`Ver o descargar ${e.nombre_archivo}`} title="Ver o descargar">
+                      <Icono nombre="ver" size={18} />
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {t.estado === "PENDIENTE" && (
+            <div className="fila">
+              <ArchivoConVista archivo={archivo} onArchivo={setArchivo} texto="Elegir acta" />
+              <button className="boton boton-primario boton-chico" disabled={!archivo || !!problemaArchivo(archivo)} onClick={subir}>
+                <Icono nombre="subir" size={18} />Subir acta
+              </button>
+            </div>
+          )}
+          <Aviso msg={visor.error ? { ok: false, text: visor.error } : msg} />
+        </div>
+      </div>
+      <Visor archivo={visor.vista} onCerrar={visor.cerrar} />
+    </dialog>
   );
 }

@@ -45,3 +45,8 @@ def require_roles(*roles: str):
                                 detail="Tu rol no tiene permiso para esta operación")
         return user
     return checker
+
+
+# Quién puede consultar dispositivos (la entidad beneficiaria tendrá su propia vista más adelante).
+# Vive aquí porque lo usan dos servicios: trazabilidad y evidencias.
+puede_consultar = require_roles(GENERADOR, OPERADOR, TECNICO, COORDINADOR, REACONDICIONADOR, ADMIN, COMITE)

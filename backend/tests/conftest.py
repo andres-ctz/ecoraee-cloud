@@ -7,16 +7,27 @@ Las pruebas crean sus propios lotes/dispositivos (series únicas) y no tocan los
 import os
 import uuid
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app
 
 
+# Con API_URL las pruebas van por HTTP a un servidor real (p. ej. el gateway de los microservicios:
+# API_URL=http://localhost:8000). Sin ella, la app monolítica corre en el mismo proceso.
+API_URL = os.getenv("API_URL", "")
+solo_en_proceso = pytest.mark.skipif(bool(API_URL), reason="cambia la configuración en el proceso de la app")
+
+
 @pytest.fixture(scope="session")
 def client():
     if not os.getenv("DEMO_PASSWORD"):
         pytest.exit("Define DEMO_PASSWORD con la contraseña de los usuarios demo", returncode=2)
+    if API_URL:
+        with httpx.Client(base_url=API_URL, timeout=30) as c:
+            yield c
+        return
     with TestClient(app) as c:
         yield c
 

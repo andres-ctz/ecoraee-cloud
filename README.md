@@ -3,13 +3,17 @@
 Plataforma cloud para la gestión, trazabilidad y optimización de residuos electrónicos en un
 ecosistema de economía circular. Proyecto Integrador de quinto semestre (UIDE).
 
+**Empieza por el [documento maestro](docs/documento_maestro.md):** qué es el sistema, cómo está
+organizado y qué se cubrió en cada materia.
+
 ## Estructura
 
 | Carpeta           | Contenido                                                   |
 |-------------------|-------------------------------------------------------------|
 | `docs/`           | Memoria técnica, diagramas (Mermaid), decisiones, riesgos   |
 | `frontend/`       | Aplicación cliente (React + Vite)                           |
-| `backend/`        | API FastAPI                                                 |
+| `backend/`        | API FastAPI (monolito en `app/`, microservicios en `servicios/`) |
+| `gateway/`        | API Gateway nginx que reparte las rutas a los microservicios |
 | `database/`       | Scripts SQL (`init/`) y pruebas (`tests/`)                  |
 | `math/`           | Modelo de red, dataset, algoritmo de flujo máximo           |
 | `infrastructure/` | CloudFormation y guía de despliegue                         |
@@ -20,7 +24,7 @@ ecosistema de economía circular. Proyecto Integrador de quinto semestre (UIDE).
 
 ```bash
 cp .env.example .env          # edita DB_PASSWORD
-docker compose up -d
+docker compose up -d db       # solo la base (para desarrollar con uvicorn)
 docker compose ps             # debe mostrar "healthy"
 docker compose exec db psql -U ecoraee_admin -d ecoraee
 ```
@@ -122,6 +126,33 @@ uvicorn app.main:app --reload
 | GET    | `/indicadores/resumen`                | Admin, Coordinador, Operador, Técnico, Comité |
 | GET    | `/indicadores/detalle` (dashboard)    | Admin, Coordinador, Operador, Técnico, Comité |
 | GET    | `/publico/resumen` (página principal) | Público, sin autenticación: solo agregados, sin datos personales |
+
+## Microservicios (Docker Compose)
+
+Toda la plataforma corre en contenedores: la base, cinco microservicios de la API, un API Gateway y
+el frontend. Arquitectura y decisiones en [`docs/arquitectura_microservicios.md`](docs/arquitectura_microservicios.md).
+
+```bash
+cp .env.example .env                  # DB_PASSWORD y JWT_SECRET
+docker compose up -d --build          # 8 contenedores
+docker compose ps                     # servicios "healthy"
+DEMO_PASSWORD='una-clave-de-desarrollo' backend/venv/bin/python -m scripts.set_demo_passwords   # desde backend/
+```
+
+| Servicio | Rutas | Acceso |
+|---|---|---|
+| `gateway` | todas | <http://localhost:8000> (salud: `/salud/<servicio>`, documentación: `/docs/<servicio>`) |
+| `frontend` | aplicación web | <http://localhost:8080> |
+| `auth` | `/auth` | solo por el gateway |
+| `trazabilidad` | `/lotes`, `/dispositivos`, `/transferencias`, `/solicitudes`, `/catalogos`, `/indicadores/resumen` | solo por el gateway |
+| `evidencias` | `/evidencias`, `/dispositivos/{id}/evidencias` | solo por el gateway |
+| `red` | `/red` | solo por el gateway |
+| `indicadores` | `/indicadores/detalle`, `/publico` | solo por el gateway |
+
+Pruebas contra los microservicios (mismas pruebas, por HTTP a través del gateway):
+`cd backend && API_URL=http://localhost:8000 DEMO_PASSWORD='...' pytest -q`
+
+Escalar un servicio: `docker compose up -d --scale trazabilidad=3` (el gateway detecta las réplicas por DNS y reparte entre ellas, sin reiniciarse).
 
 ## Frontend (React + Vite)
 

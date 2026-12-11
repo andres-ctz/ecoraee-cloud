@@ -3,7 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from ..db import get_conn
 from ..deps import (ADMIN, BENEFICIARIA, COMITE, COORDINADOR, GENERADOR, OPERADOR,
-                    REACONDICIONADOR, TECNICO, get_current_user, require_roles)
+                    REACONDICIONADOR, TECNICO, get_current_user, puede_consultar, require_roles)
 from ..schemas import (CambioEstadoIn, CierreIn, DispositivoIn, DispositivoUpdate, EvaluacionIn, LoteIn,
                        RecepcionIn)
 
@@ -28,9 +28,6 @@ SELECT d.id, d.codigo_unico, d.numero_serie, d.modelo, d.peso_kg,
   LEFT JOIN centro ce ON ce.id = d.centro_actual_id
 """
 
-# Quién puede consultar dispositivos (la entidad beneficiaria tendrá su propia vista más adelante)
-puede_consultar = require_roles(GENERADOR, OPERADOR, TECNICO, COORDINADOR,
-                                REACONDICIONADOR, ADMIN, COMITE)
 
 
 def _org_de_la_peticion(user: dict, org_en_body: int | None) -> int:
