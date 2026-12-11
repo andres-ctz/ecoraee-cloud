@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>EcoRAEE Cloud · video de presentación</title>
+<!--
+  Composición del video de presentación (1920x1080). Toda la animación vive en una sola línea de
+  tiempo GSAP en pausa (window.linea), así el render cuadro a cuadro (render.mjs) es determinista.
+  Abrir el archivo en el navegador con ?play para verla en tiempo real.
+  Personalidad de movimiento: premium. Entradas expo.out, salidas power2.in, ambiente sine.inOut.
+-->
+<style>
+  @font-face { font-family: "Unbounded"; font-weight: 200 900; src: url("../../frontend/public/fonts/unbounded-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Unbounded"; font-weight: 200 900; src: url("../../frontend/public/fonts/unbounded-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+  @font-face { font-family: "Hanken Grotesk"; font-weight: 100 900; src: url("../../frontend/public/fonts/hanken-grotesk-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Hanken Grotesk"; font-weight: 100 900; src: url("../../frontend/public/fonts/hanken-grotesk-latin-ext.woff2") format("woff2"); unicode-range: U+0100-02BA, U+1E00-1EFF; }
+
+  :root {
+    --porcelana: #f3f5f2; --porcelana-2: #e8ede9; --tinta: #0d2420; --tinta-80: #2b3f3a; --tinta-60: #4a5d58;
+    --verde: #0f7a55; --verde-hondo: #0a5a3f; --menta: #7fd3a8; --hoja: #d4f2df;
+    --oro: #e0b33a; --oro-palido: #fbf1d3; --cobre: #c8692f; --cobre-claro: #e08a52;
+    --display: "Unbounded", "Hanken Grotesk", system-ui, sans-serif;
+    --texto: "Hanken Grotesk", system-ui, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--porcelana); }
+  body { font-family: var(--texto); color: var(--tinta); -webkit-font-smoothing: antialiased; }
+
+  #escenario { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--porcelana); }
+
+  /* Capa ambiental: manchas de luz que flotan detrás de todo */
+  .mancha { position: absolute; border-radius: 50%; filter: blur(90px); opacity: .55; will-change: transform; }
+  .m1 { width: 820px; height: 820px; left: -180px; top: -260px; background: var(--hoja); }
+  .m2 { width: 700px; height: 700px; right: -160px; bottom: -240px; background: var(--oro-palido); }
+  .m3 { width: 520px; height: 520px; left: 52%; top: 46%; background: #cfe9de; opacity: .45; }
+  .grano { position: absolute; inset: 0; opacity: .05; background-image: radial-gradient(var(--tinta) 1px, transparent 1px); background-size: 6px 6px; }
+
+  .escena { position: absolute; inset: 0; visibility: hidden; }
+  .centro { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+
+  .display { font-family: var(--display); font-weight: 800; letter-spacing: -0.035em; line-height: 1.02; }
+  .titular { font-family: var(--display); font-weight: 700; font-size: 74px; letter-spacing: -0.025em; line-height: 1.06; }
+  .bajada { font-size: 34px; line-height: 1.4; color: var(--tinta-80); max-width: 1180px; }
+  .etiqueta { display: inline-flex; align-items: center; gap: 12px; padding: 12px 24px; border-radius: 999px;
+    font-weight: 600; font-size: 24px; letter-spacing: .02em; background: rgba(255,255,255,.7); border: 1px solid rgba(13,36,32,.08); color: var(--verde-hondo); }
+  .etiqueta i { width: 10px; height: 10px; border-radius: 50%; background: var(--verde); display: block; }
+  .linea-oculta { display: block; overflow: hidden; padding-bottom: .08em; }
+  .linea-oculta > span { display: inline-block; }
+  .demo { position: absolute; right: 64px; bottom: 48px; font-size: 20px; color: var(--tinta-60); letter-spacing: .04em; }
+
+  .vidrio { background: rgba(255,255,255,.62); border: 1px solid rgba(255,255,255,.9); border-radius: 32px;
+    box-shadow: 0 30px 80px -30px rgba(13,36,32,.35), inset 0 1px 0 rgba(255,255,255,.9); backdrop-filter: blur(18px); }
+
+  /* S1 marca */
+  #s1 .logo { width: 220px; height: 220px; }
+  #s1 .nombre { font-size: 150px; margin-top: 40px; }
+  #s1 .nombre b { color: var(--verde); font-weight: 800; }
+  #s1 .bajada { margin-top: 34px; font-size: 40px; }
+
+  /* S2 problema (fondo tinta) */
+  #s2 { background: var(--tinta); color: var(--porcelana); }
+  #s2 .papel { position: absolute; width: 300px; padding: 22px 26px; border-radius: 18px; background: rgba(255,255,255,.07);
+    border: 1px solid rgba(255,255,255,.12); font-size: 22px; line-height: 1.5; color: rgba(243,245,242,.7); }
+  #s2 .papel small { display: block; font-size: 16px; letter-spacing: .08em; text-transform: uppercase; color: var(--cobre-claro); margin-bottom: 8px; }
+  #s2 .preguntas { position: absolute; left: 0; right: 0; top: 300px; display: flex; flex-direction: column; align-items: center; gap: 26px; }
+  #s2 .pregunta { font-family: var(--display); font-weight: 700; font-size: 84px; letter-spacing: -0.03em; }
+  #s2 .pregunta:nth-child(2) { color: var(--oro); }
+  #s2 .pregunta:nth-child(3) { color: var(--menta); }
+  #s2 .remate { position: absolute; left: 0; right: 0; bottom: 110px; text-align: center; font-size: 36px; color: rgba(243,245,242,.82); }
+
+  /* S3 la red */
+  #s3 .cabeza { position: absolute; left: 120px; top: 80px; width: 1300px; }
+  #s3 .titular { font-size: 62px; }
+  #s3 .cabeza .bajada { margin-top: 18px; font-size: 30px; }
+  #s3 svg.red { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+  .nodo { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+  .nodo .bola { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; background: #fff;
+    box-shadow: 0 18px 40px -16px rgba(13,36,32,.4); border: 3px solid var(--verde); }
+  .nodo .bola svg { width: 46px; height: 46px; }
+  .nodo span { font-weight: 700; font-size: 23px; line-height: 1.2; max-width: 240px; color: var(--tinta); }
+  .nodo.oro .bola { border-color: var(--oro); }
+  .nodo.cobre .bola { border-color: var(--cobre); }
+  .nodo.tinta .bola { border-color: var(--tinta-60); }
+
+  /* S4 ciclo */
+  #s4 .cabeza { position: absolute; left: 0; right: 0; top: 120px; text-align: center; }
+  #s4 .pista { position: absolute; left: 190px; right: 190px; top: 560px; height: 6px; border-radius: 6px; background: rgba(13,36,32,.1); }
+  #s4 .pista .lleno { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 6px; background: linear-gradient(90deg, var(--verde), var(--menta)); transform-origin: left center; transform: scaleX(0); }
+  #s4 .paso { position: absolute; top: 563px; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; }
+  #s4 .paso .punto { width: 64px; height: 64px; border-radius: 50%; background: #fff; border: 4px solid rgba(13,36,32,.15); display: grid; place-items: center;
+    font-family: var(--display); font-weight: 700; font-size: 24px; color: var(--tinta-60); }
+  #s4 .paso .nombre { position: absolute; top: 92px; width: 260px; text-align: center; font-family: var(--display); font-weight: 700; font-size: 28px; letter-spacing: -0.02em; }
+  #s4 .paso .regla { position: absolute; bottom: 92px; width: 290px; text-align: center; font-size: 23px; line-height: 1.35; color: var(--tinta-80); }
+  #s4 .equipo { position: absolute; top: 563px; left: 190px; width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: var(--oro);
+    border: 6px solid #fff; box-shadow: 0 12px 26px -8px rgba(13,36,32,.45); width: 42px; height: 42px; margin: -21px 0 0 -21px; }
+  #s4 .sello { position: absolute; left: 50%; top: 840px; transform: translateX(-50%); display: inline-flex; gap: 16px; align-items: center;
+    padding: 20px 34px; border-radius: 999px; background: var(--verde); color: #fff; font-weight: 700; font-size: 30px; white-space: nowrap; }
+
+  /* S5 sistema */
+  #s5 .cabeza { position: absolute; left: 120px; top: 110px; width: 660px; }
+  #s5 .titular { font-size: 60px; }
+  #s5 .cabeza .bajada { margin-top: 26px; font-size: 30px; }
+  #s5 .marco { position: absolute; padding: 14px; }
+  #s5 .marco img { display: block; width: 100%; border-radius: 22px; }
+  #s5 .m-a { left: 820px; top: 140px; width: 1000px; }
+  #s5 .m-b { left: 820px; top: 140px; width: 1000px; }
+  #s5 .telefono { position: absolute; left: 1500px; top: 380px; width: 300px; padding: 12px; border-radius: 44px; background: var(--tinta); box-shadow: 0 40px 80px -30px rgba(13,36,32,.6); }
+  #s5 .telefono img { display: block; width: 100%; border-radius: 34px; }
+  #s5 .rotulos { position: absolute; left: 120px; top: 600px; width: 640px; }
+  #s5 .rotulo { position: absolute; left: 0; top: 0; display: flex; gap: 22px; align-items: flex-start; }
+  #s5 .rotulo b { flex: none; width: 58px; height: 58px; border-radius: 18px; display: grid; place-items: center; background: var(--hoja); color: var(--verde-hondo); font-family: var(--display); font-size: 24px; }
+  #s5 .rotulo div { font-size: 30px; line-height: 1.35; font-weight: 600; padding-top: 8px; }
+  #s5 .rotulo div em { display: block; font-style: normal; font-weight: 400; font-size: 24px; color: var(--tinta-60); margin-top: 6px; }
+
+  /* S6 red y flujo */
+  #s6 .cabeza { position: absolute; left: 120px; top: 120px; width: 760px; }
+  #s6 .cifra { font-family: var(--display); font-weight: 700; font-size: 230px; letter-spacing: -0.05em; line-height: 1; color: var(--verde); margin-top: 40px; font-variant-numeric: tabular-nums; }
+  #s6 .cifra small { font-size: 54px; letter-spacing: -0.02em; color: var(--tinta); margin-left: 14px; }
+  #s6 .cabeza .bajada { font-size: 30px; margin-top: 18px; }
+  #s6 .barras { position: absolute; left: 1000px; top: 200px; width: 800px; padding: 50px 56px; }
+  #s6 .barra { margin-bottom: 44px; }
+  #s6 .barra:last-child { margin-bottom: 0; }
+  #s6 .barra .fila { display: flex; justify-content: space-between; align-items: baseline; font-size: 28px; font-weight: 700; margin-bottom: 16px; }
+  #s6 .barra .fila span:last-child { font-family: var(--display); font-size: 36px; font-variant-numeric: tabular-nums; }
+  #s6 .barra .riel { height: 30px; border-radius: 30px; background: rgba(13,36,32,.07); overflow: hidden; }
+  #s6 .barra .valor { height: 100%; border-radius: 30px; transform-origin: left center; transform: scaleX(0); }
+  #s6 .barra .nota { font-size: 21px; color: var(--tinta-60); margin-top: 10px; }
+  #s6 .hallazgo { position: absolute; left: 120px; right: 120px; bottom: 120px; display: flex; gap: 22px; align-items: center; padding: 30px 40px; font-size: 30px; line-height: 1.35; }
+  #s6 .hallazgo b { color: var(--cobre); }
+
+  /* S7 confianza */
+  #s7 .cabeza { position: absolute; left: 0; right: 0; top: 150px; text-align: center; }
+  #s7 .tiles { position: absolute; left: 120px; right: 120px; top: 420px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; }
+  #s7 .tile { padding: 46px 40px; min-height: 340px; display: flex; flex-direction: column; justify-content: space-between; }
+  #s7 .tile .num { font-family: var(--display); font-weight: 700; font-size: 104px; letter-spacing: -0.045em; line-height: 1; color: var(--verde); font-variant-numeric: tabular-nums; }
+  #s7 .tile:nth-child(2) .num { color: var(--cobre); }
+  #s7 .tile:nth-child(3) .num { color: var(--verde-hondo); }
+  #s7 .tile:nth-child(4) .num { color: #b88b17; }
+  #s7 .tile p { font-size: 27px; line-height: 1.35; font-weight: 600; }
+  #s7 .tile p em { display: block; font-style: normal; font-weight: 400; font-size: 22px; color: var(--tinta-60); margin-top: 8px; }
+
+  /* S8 cierre */
+  #s8 .logo { width: 150px; height: 150px; }
+  #s8 .nombre { font-size: 118px; margin-top: 34px; }
+  #s8 .nombre b { color: var(--verde); }
+  #s8 .bajada { margin-top: 28px; font-size: 38px; }
+  #s8 .pie { position: absolute; left: 0; right: 0; bottom: 80px; text-align: center; font-size: 22px; color: var(--tinta-60); letter-spacing: .04em; }
+
+  /* Transición: velo circular de color tinta */
+  #velo { position: absolute; left: 0; top: 0; width: 4400px; height: 4400px; margin: -2200px 0 0 -2200px; border-radius: 50%; background: var(--tinta); transform: scale(0); z-index: 50; }
+</style>
+</head>
+<body>
+<div id="escenario">
+  <div class="mancha m1"></div><div class="mancha m2"></div><div class="mancha m3"></div>
+  <div class="grano"></div>
+
+  <!-- S1 · Marca -->
+  <section class="escena centro" id="s1">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="aro1" d="M26.4 11.2A11 11 0 1 0 27 16" fill="none" stroke="#0f7a55" stroke-width="4" stroke-linecap="round"/>
+      <path class="aro2" d="M21 16a5 5 0 1 1-1.5-3.6" fill="none" stroke="#c8692f" stroke-width="3" stroke-linecap="round"/>
+      <circle class="gota" cx="26.6" cy="6.4" r="2.6" fill="#e0b33a"/>
+    </svg>
+    <h1 class="display nombre"><span class="linea-oculta"><span>EcoRAEE <b>Cloud</b></span></span></h1>
+    <p class="bajada">Cada equipo electrónico, con historia y destino.</p>
+  </section>
+
+  <!-- S2 · Problema -->
+  <section class="escena" id="s2">
+    <div class="papel" style="left:120px; top:120px"><small>planilla_final_v3.xlsx</small>Laptop · ¿serie? · ¿quién la recibió?</div>
+    <div class="papel" style="left:1480px; top:150px"><small>mensaje</small>“Dejé los monitores en el campus, creo.”</div>
+    <div class="papel" style="left:80px; top:740px"><small>nota</small>12 equipos… ¿o eran 15?</div>
+    <div class="papel" style="left:1540px; top:760px"><small>correo</small>Re: Re: ¿dónde quedó la impresora?</div>
+    <div class="preguntas">
+      <div class="pregunta"><span class="linea-oculta"><span>¿De dónde vino?</span></span></div>
+      <div class="pregunta"><span class="linea-oculta"><span>¿Quién lo tiene?</span></span></div>
+      <div class="pregunta"><span class="linea-oculta"><span>¿Cómo terminó?</span></span></div>
+    </div>
+    <p class="remate">Los residuos electrónicos se pierden entre hojas de cálculo y mensajes sueltos.</p>
+  </section>
+
+  <!-- S3 · La empresa y su red -->
+  <section class="escena" id="s3">
+    <div class="cabeza">
+      <span class="etiqueta"><i></i>Quiénes somos</span>
+      <h2 class="titular" style="margin-top:24px"><span class="linea-oculta"><span>EcoRAEE coordina una red de economía circular</span></span></h2>
+      <p class="bajada">Conectamos a quienes entregan equipos con quienes les dan una segunda vida.</p>
+    </div>
+    <svg class="red" viewBox="0 0 1920 1080">
+      <g fill="none" stroke-linecap="round" stroke-width="5">
+        <path class="arista" d="M260 760 C 420 700, 520 640, 640 620"/>
+        <path class="arista" d="M260 760 C 420 820, 520 880, 640 900"/>
+        <path class="arista" d="M640 620 C 820 560, 940 520, 1080 520"/>
+        <path class="arista" d="M640 620 C 820 680, 940 740, 1080 760"/>
+        <path class="arista" d="M640 900 C 820 840, 940 800, 1080 760"/>
+        <path class="arista" d="M640 900 C 820 940, 960 980, 1080 980"/>
+        <path class="arista" d="M1080 520 C 1260 470, 1400 440, 1520 440"/>
+        <path class="arista" d="M1080 520 C 1260 580, 1400 620, 1520 640"/>
+        <path class="arista" d="M1080 760 C 1260 820, 1400 870, 1520 880"/>
+        <path class="arista" d="M1080 980 C 1260 960, 1400 920, 1520 880"/>
+      </g>
+      <g class="particulas"></g>
+    </svg>
+    <div class="nodo oro" style="left:260px; top:760px"><div class="bola"><svg viewBox="0 0 24 24" fill="none" stroke="#e0b33a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 4l9 6.5V20H3z"/><path d="M9 20v-6h6v6"/></svg></div><span>Generadores</span></div>
+    <div class="nodo" style="left:640px; top:620px"><div class="bola"><svg viewBox="0 0 24 24" fill="none" stroke="#0f7a55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v13H3z"/><path d="M3 7l3-4h12l3 4"/><path d="M10 12h4"/></svg></div><span>Acopio Campus Norte</span></div>
+    <div class="nodo" style="left:640px; top:900px"><div class="bola"><svg viewBox="0 0 24 24" fill="none" stroke="#0f7a55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v13H3z"/><path d="M3 7l3-4h12l3 4"/><path d="M10 12h4"/></svg></div><span>Acopio Campus Sur</span></div>
+    <div class="nodo" style="left:1080px; top:520px"><div class="bola"><svg viewBox="0 0 24 24" fill="none" stroke="#0f7a55" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></div><span>Taller de reacondicionamiento</span></div>
+    <div class="nodo cobre" style="left:1080px; top:760px"><div class="bola"><svg viewBox="0 0 24 24" fill="none" stroke="#c8692f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 19H4l3-5M17 19h3l-3-5M9 5l3-2 3 2M6 14l-2-3 4-7M18 14l2-3-4-7M8 19h8"/></svg></div><span>Planta de reciclaje</span></div>
+    <div class="nodo tinta" style="left:1080px; top:980px"><div class="bola"><svg viewBox="0 0 24 24" fill="none" stroke="#4a5d58" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></div><span>Disposición controlada</span></div>
+    <div class="nodo oro" style="left:1520px; top:440px"><div class="bola"><svg viewBox="0 0 24 24" fill="none" stroke="#e0b33a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.4-9-9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c-2 4.6-9 9-9 9z"/></svg></div><span>Fundación Tecnología para Todos</span></div>
+    <div class="nodo oro" style="left:1520px; top:640px"><div class="bola"><svg viewBox="0 0 24 24" fill="none" stroke="#e0b33a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg></div><span>Escuela Rural Los Pinos</span></div>
+    <div class="nodo cobre" style="left:1520px; top:880px"><div class="bola"><svg viewBox="0 0 24 24" fill="none" stroke="#c8692f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div><span>Material valorizado y cierre</span></div>
+    <p class="demo">Escenario de demostración · organizaciones ficticias</p>
+  </section>
+
+  <!-- S4 · Ciclo de trazabilidad -->
+  <section class="escena" id="s4">
+    <div class="cabeza">
+      <span class="etiqueta"><i></i>Cómo funciona</span>
+      <h2 class="titular" style="margin-top:28px"><span class="linea-oculta"><span>Un ciclo con inicio y cierre</span></span></h2>
+    </div>
+    <div class="pista"><div class="lleno"></div></div>
+    <div class="paso" style="left:190px"><div class="regla">Identificador único e historial</div><div class="punto">1</div><div class="nombre">Registro</div></div>
+    <div class="paso" style="left:498px"><div class="regla">El acopio lo recibe</div><div class="punto">2</div><div class="nombre">Recolección</div></div>
+    <div class="paso" style="left:806px"><div class="regla">Solo un técnico evalúa</div><div class="punto">3</div><div class="nombre">Evaluación</div></div>
+    <div class="paso" style="left:1114px"><div class="regla">Reacondicionar, reciclar o disponer</div><div class="punto">4</div><div class="nombre">Tratamiento</div></div>
+    <div class="paso" style="left:1422px"><div class="regla">Sin superar la capacidad de la ruta</div><div class="punto">5</div><div class="nombre">Transferencia</div></div>
+    <div class="paso" style="left:1730px"><div class="regla">Destino final y evidencia</div><div class="punto">6</div><div class="nombre">Cierre</div></div>
+    <div class="equipo"></div>
+    <div class="sello"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>Trazabilidad cerrada y verificable</div>
+  </section>
+
+  <!-- S5 · El sistema -->
+  <section class="escena" id="s5">
+    <div class="cabeza">
+      <span class="etiqueta"><i></i>La plataforma</span>
+      <h2 class="titular" style="margin-top:28px"><span class="linea-oculta"><span>Todo el recorrido,</span></span><span class="linea-oculta"><span>en un solo lugar</span></span></h2>
+      <p class="bajada">Cada rol ve solo lo que le corresponde.</p>
+    </div>
+    <div class="rotulos">
+      <div class="rotulo"><b>01</b><div>Historial completo de cada equipo<em>quién, cuándo, dónde y con qué evidencia</em></div></div>
+      <div class="rotulo"><b>02</b><div>Indicadores al día<em>inventario, recuperación y capacidad</em></div></div>
+      <div class="rotulo"><b>03</b><div>Solicitudes desde el teléfono<em>recolección a domicilio o entrega en el acopio</em></div></div>
+    </div>
+    <div class="marco vidrio m-a"><img src="../../evidence/capturas/CP-14_trazabilidad_ciclo_completo.png" alt=""></div>
+    <div class="marco vidrio m-b"><img src="../../evidence/capturas/RF-INT-05_indicadores.png" alt="" style="height:624px; object-fit:cover; object-position:top"></div>
+    <div class="telefono"><img src="../../evidence/capturas/CP-15_movil_solicitudes_generador.png" alt=""></div>
+  </section>
+
+  <!-- S6 · Inteligencia de red -->
+  <section class="escena" id="s6">
+    <div class="cabeza">
+      <span class="etiqueta"><i></i>Análisis de la red</span>
+      <h2 class="titular" style="margin-top:28px; font-size:64px"><span class="linea-oculta"><span>¿Cuánto puede mover</span></span><span class="linea-oculta"><span>la red cada mes?</span></span></h2>
+      <div class="cifra"><span class="contador">0</span><small>kg/mes</small></div>
+      <p class="bajada">Flujo máximo del escenario base, calculado con los datos del sistema.</p>
+    </div>
+    <div class="barras vidrio">
+      <div class="barra"><div class="fila"><span>Escenario base</span><span>105</span></div><div class="riel"><div class="valor" style="width:70%; background:var(--verde)"></div></div><div class="nota">Capacidades actuales de la red</div></div>
+      <div class="barra"><div class="fila"><span>Escenario ampliado</span><span>150</span></div><div class="riel"><div class="valor" style="width:100%; background:var(--menta)"></div></div><div class="nota">+43 % al ampliar el taller y la planta</div></div>
+      <div class="barra"><div class="fila"><span>Falla del taller</span><span>45</span></div><div class="riel"><div class="valor" style="width:30%; background:var(--cobre)"></div></div><div class="nota">−57 % si el taller deja de operar</div></div>
+    </div>
+    <div class="hallazgo vidrio"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#c8692f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 17h.01"/></svg>
+      <span>El corte mínimo señala el cuello de botella: <b>el taller de reacondicionamiento</b>. Ahí conviene invertir antes que en más acopios.</span></div>
+    <p class="demo" style="bottom:40px">Capacidades de demostración</p>
+  </section>
+
+  <!-- S7 · Confianza -->
+  <section class="escena" id="s7">
+    <div class="cabeza">
+      <span class="etiqueta"><i></i>Construido para confiar</span>
+      <h2 class="titular" style="margin-top:28px"><span class="linea-oculta"><span>Las reglas no se pueden saltar</span></span></h2>
+    </div>
+    <div class="tiles">
+      <div class="tile vidrio"><div class="num" data-fin="9">0</div><p>reglas de negocio<em>aplicadas en la propia base de datos</em></p></div>
+      <div class="tile vidrio"><div class="num" data-fin="8">0</div><p>roles con permisos<em>cada persona ve solo lo suyo</em></p></div>
+      <div class="tile vidrio"><div class="num" data-fin="100" data-sufijo="%">0</div><p>pruebas automáticas aprobadas<em>de la API y del algoritmo de red</em></p></div>
+      <div class="tile vidrio"><div class="num" data-fin="250" data-prefijo="&lt;">0</div><p>ms de respuesta (p95)<em>con 10 usuarios simultáneos</em></p></div>
+    </div>
+  </section>
+
+  <!-- S8 · Cierre -->
+  <section class="escena centro" id="s8">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="aro1" d="M26.4 11.2A11 11 0 1 0 27 16" fill="none" stroke="#0f7a55" stroke-width="4" stroke-linecap="round"/>
+      <path class="aro2" d="M21 16a5 5 0 1 1-1.5-3.6" fill="none" stroke="#c8692f" stroke-width="3" stroke-linecap="round"/>
+      <circle class="gota" cx="26.6" cy="6.4" r="2.6" fill="#e0b33a"/>
+    </svg>
+    <h2 class="display nombre"><span class="linea-oculta"><span>EcoRAEE <b>Cloud</b></span></span></h2>
+    <p class="bajada">Trazabilidad de residuos electrónicos, de equipo en equipo.</p>
+    <p class="pie">Proyecto Integrador · Quinto semestre · UIDE · Datos de demostración</p>
+  </section>
+
+  <div id="velo"></div>
+</div>
+
+<script src="../../frontend/node_modules/gsap/dist/gsap.min.js"></script>
+<script>
+(() => {
+  const q = (s, r = document) => r.querySelector(s);
+  const qa = (s, r = document) => [...r.querySelectorAll(s)];
+  const ENTRA = "expo.out", SALE = "power2.in", SUAVE = "power2.inOut";
+
+  // Prepara trazos para dibujarse (stroke-dashoffset)
+  const preparaTrazo = (el) => { const L = el.getTotalLength(); gsap.set(el, { strokeDasharray: L, strokeDashoffset: L }); return L; };
+  qa(".aro1, .aro2").forEach(preparaTrazo);
+
+  const linea = gsap.timeline({ paused: true });
+  window.linea = linea;
+
+  const muestra = (id, t) => linea.set(id, { visibility: "visible" }, t);
+  const oculta = (id, t) => linea.set(id, { visibility: "hidden" }, t);
+
+  // Capa ambiental: deriva continua durante todo el video
+  linea.to(".m1", { x: 260, y: 140, duration: 37, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0);
+  linea.to(".m2", { x: -220, y: -160, duration: 37, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0);
+  linea.to(".m3", { x: -520, y: -260, scale: 1.3, duration: 37, ease: "sine.inOut", yoyo: true, repeat: 1 }, 0);
+
+  // Animación de marca (logo + nombre + bajada), reutilizada en S1 y S8
+  const marca = (id, t) => {
+    linea.to(`${id} .aro1`, { strokeDashoffset: 0, duration: 1.4, ease: "power3.inOut" }, t);
+    linea.to(`${id} .aro2`, { strokeDashoffset: 0, duration: 1.1, ease: "power3.inOut" }, t + 0.35);
+    linea.from(`${id} .gota`, { y: -14, scale: 0, transformOrigin: "50% 50%", duration: 0.7, ease: "back.out(2.2)" }, t + 1.1);
+    linea.from(`${id} .logo`, { rotate: -40, scale: 0.86, duration: 1.8, ease: ENTRA }, t);
+    linea.from(`${id} .nombre .linea-oculta > span`, { yPercent: 110, duration: 1.1, ease: ENTRA }, t + 0.9);
+    linea.from(`${id} .bajada`, { y: 30, opacity: 0, duration: 0.9, ease: ENTRA }, t + 1.4);
+  };
+
+  // Entrada estándar de cabecera (etiqueta + titular por líneas + bajada)
+  const cabecera = (id, t) => {
+    linea.from(`${id} .etiqueta`, { y: 24, opacity: 0, duration: 0.7, ease: ENTRA }, t);
+    linea.from(`${id} .titular .linea-oculta > span`, { yPercent: 110, duration: 1, ease: ENTRA, stagger: 0.12 }, t + 0.15);
+    linea.from(`${id} .cabeza .bajada`, { y: 24, opacity: 0, duration: 0.8, ease: ENTRA }, t + 0.6);
+  };
+
+  const salida = (id, t) => linea.to(`${id} > *:not(.demo)`, { y: -40, opacity: 0, duration: 0.55, ease: SALE, stagger: 0.03 }, t);
+
+  // El velo de transición nace en el punto dorado del logo
+  const gota = q("#s1 .gota").getBoundingClientRect();
+  gsap.set("#velo", { left: gota.left + gota.width / 2, top: gota.top + gota.height / 2 });
+
+  // ---------- S1 · Marca (0 – 7 s) ----------
+  muestra("#s1", 0);
+  marca("#s1", 0.4);
+  linea.to("#s1 .logo", { scale: 0.92, duration: 4, ease: "sine.inOut" }, 3);
+
+  // Transición S1 → S2: velo tinta que crece desde el centro
+  linea.to("#velo", { scale: 1, duration: 1.0, ease: "power3.in" }, 6.2);
+  oculta("#s1", 7.2);
+
+  // ---------- S2 · Problema (7.2 – 16.5 s) ----------
+  muestra("#s2", 7.2);
+  linea.set("#velo", { scale: 0 }, 7.2);
+  linea.from("#s2 .papel", { opacity: 0, y: 40, rotate: (i) => [-6, 5, 4, -5][i], duration: 1, ease: ENTRA, stagger: 0.15 }, 7.3);
+  linea.to("#s2 .papel", { y: (i) => [-30, 24, -20, 30][i], x: (i) => [20, -16, 24, -20][i], rotate: (i) => [-3, 3, 2, -2][i], duration: 8.5, ease: "sine.inOut" }, 8);
+  qa("#s2 .pregunta").forEach((p, i) => linea.from(p.querySelector(".linea-oculta > span"), { yPercent: 110, duration: 1, ease: ENTRA }, 8.2 + i * 1.15));
+  linea.to("#s2 .papel", { opacity: 0.35, duration: 1, ease: SUAVE }, 9.5);
+  linea.from("#s2 .remate", { y: 30, opacity: 0, duration: 0.9, ease: ENTRA }, 12.2);
+  linea.to("#s2 .preguntas, #s2 .remate, #s2 .papel", { opacity: 0, y: -40, duration: 0.6, ease: SALE, stagger: 0.04 }, 15.6);
+  linea.to("#s2", { backgroundColor: "rgba(13,36,32,0)", duration: 0.8, ease: SUAVE }, 15.9);
+  oculta("#s2", 16.7);
+
+  // ---------- S3 · La empresa y su red (16.5 – 27.5 s) ----------
+  muestra("#s3", 16.4);
+  cabecera("#s3", 16.6);
+  linea.from("#s3 .nodo", { scale: 0.4, opacity: 0, duration: 0.8, ease: "back.out(1.6)", stagger: 0.09 }, 17.6);
+  const aristas = qa("#s3 .arista");
+  aristas.forEach((a, i) => {
+    a.setAttribute("stroke", i < 2 ? "#e0b33a" : i < 6 ? "#0f7a55" : "#7fd3a8");
+    const L = preparaTrazo(a);
+    linea.to(a, { strokeDashoffset: 0, duration: 0.9, ease: SUAVE }, 18.2 + (i < 2 ? 0 : i < 6 ? 0.5 : 1.0) + (i % 2) * 0.08);
+  });
+  // Partículas que recorren las aristas (equipos en movimiento), deterministas con la línea de tiempo
+  const capa = q("#s3 .particulas");
+  aristas.forEach((a, i) => {
+    for (let k = 0; k < 2; k++) {
+      const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+      c.setAttribute("r", 7); c.setAttribute("fill", k ? "#e0b33a" : "#0a5a3f"); c.setAttribute("opacity", 0);
+      capa.appendChild(c);
+      const L = a.getTotalLength(), estado = { p: 0 };
+      linea.to(estado, { p: 1, duration: 2.4, ease: "none", repeat: 3, delay: 0,
+        onUpdate: () => { const pt = a.getPointAtLength(L * estado.p); c.setAttribute("cx", pt.x); c.setAttribute("cy", pt.y);
+          c.setAttribute("opacity", Math.sin(Math.PI * estado.p).toFixed(3)); } }, 19.6 + k * 1.2 + (i % 3) * 0.35);
+    }
+  });
+  linea.from("#s3 .demo", { opacity: 0, duration: 0.8, ease: SUAVE }, 19);
+  salida("#s3", 26.8);
+  linea.to("#s3 .red, #s3 .demo", { opacity: 0, duration: 0.5, ease: SALE }, 26.8);
+  oculta("#s3", 27.6);
+
+  // ---------- S4 · Ciclo (27.6 – 38.5 s) ----------
+  muestra("#s4", 27.6);
+  cabecera("#s4", 27.7);
+  linea.from("#s4 .pista", { scaleX: 0, transformOrigin: "left center", duration: 1, ease: SUAVE }, 28.3);
+  linea.from("#s4 .paso", { y: 30, opacity: 0, duration: 0.7, ease: ENTRA, stagger: 0.08 }, 28.5);
+  linea.from("#s4 .equipo", { scale: 0, duration: 0.6, ease: "back.out(2)" }, 29.4);
+  const pasos = qa("#s4 .paso");
+  const xs = [190, 498, 806, 1114, 1422, 1730];
+  pasos.forEach((p, i) => {
+    const t = 29.8 + i * 1.15;
+    if (i > 0) {
+      linea.to("#s4 .equipo", { left: xs[i], duration: 0.9, ease: SUAVE }, t - 0.9);
+      linea.to("#s4 .pista .lleno", { scaleX: (xs[i] - 190) / 1540, duration: 0.9, ease: SUAVE }, t - 0.9);
+    }
+    linea.to(p.querySelector(".punto"), { backgroundColor: "#0f7a55", borderColor: "#0f7a55", color: "#ffffff", scale: 1.12, duration: 0.35, ease: "back.out(2.5)" }, t);
+    linea.to(p.querySelector(".punto"), { scale: 1, duration: 0.4, ease: "power2.out" }, t + 0.35);
+    linea.from(p.querySelector(".regla"), { y: 16, opacity: 0, duration: 0.6, ease: ENTRA }, t + 0.05);
+  });
+  linea.to("#s4 .equipo", { scale: 1.6, duration: 0.4, ease: "back.out(3)" }, 35.8);
+  linea.to("#s4 .equipo", { scale: 1, duration: 0.5, ease: "power2.out" }, 36.2);
+  linea.from("#s4 .sello", { y: 40, opacity: 0, scale: 0.9, duration: 0.8, ease: "back.out(1.6)" }, 36);
+  salida("#s4", 38);
+  oculta("#s4", 38.8);
+
+  // ---------- S5 · Sistema (38.8 – 53 s) ----------
+  muestra("#s5", 38.8);
+  cabecera("#s5", 38.9);
+  const rotulos = qa("#s5 .rotulo");
+  const entraRotulo = (r, t) => linea.fromTo(r, { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.8, ease: ENTRA, immediateRender: true }, t);
+  // Pantalla A: trazabilidad
+  linea.from("#s5 .m-a", { x: 260, opacity: 0, rotateY: -8, duration: 1.3, ease: ENTRA }, 39.6);
+  entraRotulo(rotulos[0], 40.2);
+  linea.to("#s5 .m-a img", { y: -20, duration: 4, ease: "sine.inOut" }, 40.8);
+  // Pantalla B: indicadores, entra sobre A
+  linea.to("#s5 .m-a", { x: -60, scale: 0.94, opacity: 0, duration: 0.7, ease: SALE }, 44.3);
+  linea.to(rotulos[0], { y: -30, opacity: 0, duration: 0.5, ease: SALE }, 44.3);
+  linea.from("#s5 .m-b", { x: 260, opacity: 0, duration: 1.2, ease: ENTRA }, 44.7);
+  entraRotulo(rotulos[1], 45.1);
+  // Teléfono: solicitudes
+  linea.from("#s5 .telefono", { y: 760, rotate: 8, duration: 1.3, ease: ENTRA }, 48.4);
+  linea.to("#s5 .m-b", { x: -120, opacity: 0.35, scale: 0.96, duration: 1, ease: SUAVE }, 48.4);
+  linea.to(rotulos[1], { y: -30, opacity: 0, duration: 0.5, ease: SALE }, 48.4);
+  entraRotulo(rotulos[2], 48.9);
+  linea.to("#s5 .telefono", { y: -18, rotate: -2, duration: 3, ease: "sine.inOut" }, 49.7);
+  salida("#s5", 52.4);
+  oculta("#s5", 53.2);
+
+  // ---------- S6 · Red y flujo (53.2 – 63.5 s) ----------
+  muestra("#s6", 53.2);
+  cabecera("#s6", 53.3);
+  linea.from("#s6 .cifra", { y: 40, opacity: 0, duration: 0.9, ease: ENTRA }, 54);
+  const cont = { v: 0 };
+  linea.to(cont, { v: 105, duration: 2.2, ease: "power3.out", onUpdate: () => q("#s6 .contador").textContent = Math.round(cont.v) }, 54.2);
+  linea.from("#s6 .barras", { x: 120, opacity: 0, duration: 1.1, ease: ENTRA }, 55);
+  linea.to("#s6 .valor", { scaleX: 1, duration: 1.4, ease: "power3.out", stagger: 0.35 }, 55.8);
+  linea.from("#s6 .barra .nota", { opacity: 0, y: 10, duration: 0.6, ease: ENTRA, stagger: 0.35 }, 56.6);
+  linea.from("#s6 .hallazgo", { y: 60, opacity: 0, duration: 1, ease: ENTRA }, 58.6);
+  linea.to("#s6 .barra:nth-child(3) .valor", { opacity: 0.55, duration: 0.5, yoyo: true, repeat: 3, ease: "sine.inOut" }, 59.4);
+  linea.from("#s6 .demo", { opacity: 0, duration: 0.6 }, 56);
+  salida("#s6", 62.8);
+  linea.to("#s6 .demo", { opacity: 0, duration: 0.4 }, 62.8);
+  oculta("#s6", 63.6);
+
+  // ---------- S7 · Confianza (63.6 – 71 s) ----------
+  muestra("#s7", 63.6);
+  cabecera("#s7", 63.7);
+  linea.from("#s7 .tile", { y: 70, opacity: 0, duration: 1, ease: ENTRA, stagger: 0.12 }, 64.4);
+  qa("#s7 .num").forEach((n, i) => {
+    const fin = +n.dataset.fin, pre = n.dataset.prefijo || "", suf = n.dataset.sufijo || "", e = { v: 0 };
+    linea.to(e, { v: fin, duration: 1.6, ease: "power3.out", onUpdate: () => n.textContent = pre + Math.round(e.v) + suf }, 64.7 + i * 0.12);
+  });
+  linea.to("#s7 .tile", { y: -10, duration: 2.5, ease: "sine.inOut", stagger: 0.15 }, 67);
+  salida("#s7", 70.3);
+  oculta("#s7", 71.1);
+
+  // ---------- S8 · Cierre (71.1 – 78 s) ----------
+  muestra("#s8", 71.1);
+  marca("#s8", 71.2);
+  linea.from("#s8 .pie", { opacity: 0, y: 16, duration: 0.9, ease: ENTRA }, 73.2);
+  linea.to("#s8 .logo", { scale: 1.06, duration: 3, ease: "sine.inOut" }, 74);
+  linea.to("#escenario", { opacity: 0, duration: 0.9, ease: "power2.in" }, 77.1);
+  linea.set({}, {}, 78);
+
+  window.DURACION = linea.duration();
+  window.LISTO = document.fonts.ready.then(() => Promise.all(qa("img").map((im) => im.decode().catch(() => {}))));
+  if (location.search.includes("play")) window.LISTO.then(() => linea.play());
+})();
+</script>
+</body>
+</html>
