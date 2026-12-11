@@ -3,6 +3,9 @@
 Plataforma cloud para la gestión, trazabilidad y optimización de residuos electrónicos en un
 ecosistema de economía circular. Proyecto Integrador de quinto semestre (UIDE).
 
+**Empieza por el [documento maestro](docs/documento_maestro.md):** qué es el sistema, cómo está
+organizado y qué se cubrió en cada materia.
+
 ## Estructura
 
 | Carpeta           | Contenido                                                   |
