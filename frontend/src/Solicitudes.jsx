@@ -1,9 +1,9 @@
 // Solicitudes de recolección o entrega de lotes (caso de uso 6.2, regla RN-09).
 // El generador pide que recojan su lote o avisa que lo lleva a un acopio; el centro lo programa.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { Icono } from "./landing/Iconos";
-import { Aviso, Campo, Cargando, Encabezado, Vacio, fecha, num, useAccion } from "./ui";
+import { Aviso, Campo, Cargando, Encabezado, Paginacion, Vacio, fecha, num, useAccion, usePaginado } from "./ui";
 
 const ESTADOS = [
   ["", "Todas"], ["PENDIENTE", "Pendientes"], ["PROGRAMADA", "Programadas"], ["RECIBIDA", "Recibidas"], ["CANCELADA", "Canceladas"],
@@ -46,6 +46,10 @@ export default function Solicitudes({ user }) {
   const ocupados = new Set((lista || []).filter((s) => ACTIVA.includes(s.estado)).map((s) => s.lote_id));
   const disponibles = lotes.filter((l) => !l.recibido && !ocupados.has(l.id));
   const visibles = (lista || []).filter((s) => !estado || s.estado === estado);
+  // De 10 en 10; al cambiar el filtro se vuelve a la primera página
+  const pag = usePaginado(visibles, 10, estado);
+  const tablaRef = useRef(null);
+  const alCambiarPagina = () => { setEdicion(null); tablaRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); };
 
   const cambiar = (k, v) => setForm({ ...form, [k]: v });
   const crear = (e) => {
@@ -129,7 +133,7 @@ export default function Solicitudes({ user }) {
       )}
 
       <Aviso msg={msg} />
-      <section className="superficie superficie-tabla">
+      <section className="superficie superficie-tabla" ref={tablaRef}>
         {!lista ? <Cargando /> : visibles.length === 0 ? (
           <Vacio>{estado ? "No hay solicitudes en ese estado." : crea ? "Aún no hay solicitudes. Crea la primera arriba." : "Aún no hay solicitudes de los generadores."}</Vacio>
         ) : (
@@ -140,7 +144,7 @@ export default function Solicitudes({ user }) {
                 <th><span className="sr">Acciones</span></th>
               </tr></thead>
               <tbody>
-                {visibles.map((s) => {
+                {pag.items.map((s) => {
                   const enEdicion = edicion?.id === s.id;
                   const activa = ACTIVA.includes(s.estado);
                   return (
@@ -198,6 +202,7 @@ export default function Solicitudes({ user }) {
             </table>
           </div>
         )}
+        {lista && <Paginacion p={pag} nombre="solicitudes" onCambio={alCambiarPagina} />}
       </section>
     </>
   );

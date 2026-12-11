@@ -29,6 +29,9 @@ export async function api(path, { method = "GET", json, form, formData } = {}) {
 // Descarga un archivo protegido (modo local) y devuelve una URL temporal para mostrarlo
 export async function apiBlob(path) {
   const res = await fetch(BASE + path, { headers: { Authorization: `Bearer ${token}` } });
-  if (!res.ok) throw new Error(`Error ${res.status}`);
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new Error(data?.detail || `Error ${res.status}`);
+  }
   return URL.createObjectURL(await res.blob());
 }

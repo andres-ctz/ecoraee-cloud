@@ -18,11 +18,11 @@ comentarios, los nombres y los commits van **en español**.
 | `evidence/` | Salidas de las pruebas y capturas, por asignatura. |
 | `backend/servicios/` | Puntos de entrada de los microservicios (`auth`, `trazabilidad`, `evidencias`, `red`, `indicadores`): cada uno arma su app con los routers de su dominio. Arquitectura en `docs/arquitectura_microservicios.md`. |
 | `backend/app/` | `main.py` (monolito: todos los routers), `fabrica.py` (`crear_app`: CORS, manejo de errores de la base, `/health`), `clientes.py` (llamada HTTP evidencias → trazabilidad si `TRAZABILIDAD_URL`; en monolito, en proceso), `db.py` (pool), `deps.py` (JWT y `require_roles`), `config.py` (lee `../.env`), `schemas.py` (Pydantic), `security.py`, `storage.py` (evidencias local/S3). |
-| `backend/app/routers/` | `auth`, `catalogos`, `dispositivos` (lotes, trazabilidad, `/indicadores/resumen`), `indicadores` (`/indicadores/detalle`), `red` (flujo máximo), `evidencias`, `transferencias`, `solicitudes` (recolección/entrega de lotes: crear, listar, programar, cancelar), `publico` (`/publico/resumen`, sin auth, solo agregados). |
+| `backend/app/routers/` | `auth`, `catalogos`, `dispositivos` (lotes, trazabilidad, `/indicadores/resumen`), `indicadores` (`/indicadores/detalle`), `red` (flujo máximo), `evidencias` (incluye `/transferencias/{id}/evidencias`), `transferencias`, `solicitudes` (recolección/entrega de lotes: crear, listar, programar, cancelar), `publico` (`/publico/resumen`, sin auth, solo agregados). |
 | `backend/tests/` | Pytest contra la base local real (`conftest.py`: fixtures `client`, `h` con cabeceras por rol, `lote_recibido`). Con `API_URL` van por HTTP a un servidor real (gateway); `@solo_en_proceso` omite las que cambian `settings`. |
 | `backend/scripts/set_demo_passwords.py` | Fija la contraseña de los usuarios `@demo.local`. |
 | `math/` | `flujo_maximo.py` (Edmonds-Karp + corte mínimo) y sus pruebas; `datos/escenarios.csv` + `comparar_escenarios.py` (comparación sin base, salida en `resultados/`); el router `red` lo importa por ruta. |
-| `frontend/src/` | `App.jsx` (login, pestañas, dispositivos, lotes, red), `Indicadores.jsx` (dashboard), `Extras.jsx` (evidencias, cierre, transferencias), `Solicitudes.jsx` (solicitudes de recolección/entrega), `api.js` (cliente fetch con token), `ui.jsx` (piezas compartidas), `sistema.css` (estilos del sistema), `styles.css` (base global). `landing/`: página principal pública y acceso (GSAP, estilos aislados bajo `.lp` en `landing.css`). |
+| `frontend/src/` | `App.jsx` (login, pestañas, dispositivos, lotes, red), `Indicadores.jsx` (dashboard), `Extras.jsx` (evidencias, cierre, transferencias y su ventana de actas), `Previsualizacion.jsx` (`Visor` modal de foto/PDF con descarga, `ArchivoConVista` para revisar antes de subir, `useVerEvidencia`), `Solicitudes.jsx` (solicitudes de recolección/entrega), `api.js` (cliente fetch con token), `ui.jsx` (piezas compartidas, `usePaginado` + `Paginacion` de 10 en 10), `sistema.css` (estilos del sistema), `styles.css` (base global). `landing/`: página principal pública y acceso (GSAP, estilos aislados bajo `.lp` en `landing.css`). |
 
 ## Levantar el entorno
 
@@ -85,6 +85,6 @@ no la reinician: no asumas conteos exactos, compara totales entre endpoints o us
 - Sin dependencias nuevas salvo necesidad real. Solo datos sintéticos (`@demo.local`, organizaciones "(demo)").
 - Nunca tocar `.env`, claves ni credenciales. En AWS, S3 se usa con el rol IAM de la instancia.
 - Frontend: componentes funcionales, `api()` de `api.js`, piezas de `ui.jsx` (`useAccion`/`Aviso`, `Encabezado`,
-  `Campo`, `Estado`, `Archivo`, `Vacio`, `Cargando`) y clases de `sistema.css` (`superficie`, `tabla`, `fila`, `chip-*`,
+  `Campo`, `Estado`, `Archivo`, `Vacio`, `Cargando`, `Paginacion`; archivos con `ArchivoConVista`/`Visor`) y clases de `sistema.css` (`superficie`, `tabla`, `fila`, `chip-*`,
   `boton boton-primario|boton-suave`, `aviso ok|error`). Todo el sistema vive bajo `.lp.sis`; diseño en `DESIGN.md`.
 - Git: ramas `feature/...`, commits pequeños con mensaje en español.

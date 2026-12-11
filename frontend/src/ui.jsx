@@ -1,5 +1,5 @@
 // Piezas compartidas del sistema interno, en el mismo lenguaje visual de la página principal.
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Icono } from "./landing/Iconos";
 import { ETAPAS } from "./landing/datos";
 
@@ -81,7 +81,7 @@ export function Archivo({ texto = "Elegir archivo", onArchivo, nombre, accept = 
     <label className="archivo boton boton-suave boton-chico">
       <Icono nombre="subir" size={18} />
       <span className="archivo-texto">{nombre || texto}</span>
-      <input type="file" accept={accept} onChange={(e) => onArchivo(e.target.files[0] || null)} />
+      <input type="file" accept={accept} onChange={(e) => { onArchivo(e.target.files[0] || null); e.target.value = ""; }} />
     </label>
   );
 }
@@ -92,3 +92,51 @@ export const Cargando = ({ filas = 4 }) => (
     {Array.from({ length: filas }, (_, i) => <span key={i} />)}
   </div>
 );
+
+// Paginación en el navegador: divide una lista en páginas de `porPagina` elementos.
+// La página vuelve a 1 cuando cambia `reinicio` (por ejemplo, el filtro activo).
+export function usePaginado(lista, porPagina = 10, reinicio) {
+  const [pagina, setPagina] = useState(1);
+  const total = lista.length;
+  const paginas = Math.max(1, Math.ceil(total / porPagina));
+  useEffect(() => { setPagina(1); }, [reinicio]);
+  const actual = Math.min(pagina, paginas);   // si la lista se acorta, no quedar en una página vacía
+  const desde = (actual - 1) * porPagina;
+  return { pagina: actual, paginas, total, desde, hasta: Math.min(desde + porPagina, total),
+           items: lista.slice(desde, desde + porPagina), irA: setPagina };
+}
+
+// Números visibles: siempre la primera, la última y las vecinas de la actual; «…» en los saltos.
+function numerosVisibles(pagina, paginas) {
+  const set = new Set([1, paginas, pagina - 1, pagina, pagina + 1]);
+  const nums = [...set].filter((n) => n >= 1 && n <= paginas).sort((a, b) => a - b);
+  // Si el salto es de una sola página, se muestra ese número en lugar de «…»
+  return nums.flatMap((n, i) => {
+    const salto = i > 0 ? n - nums[i - 1] : 1;
+    return salto === 2 ? [n - 1, n] : salto > 2 ? ["…", n] : [n];
+  });
+}
+
+export function Paginacion({ p, nombre = "registros", onCambio }) {
+  if (p.total === 0) return null;
+  const ir = (n) => { p.irA(n); onCambio?.(n); };
+  return (
+    <nav className="paginacion" aria-label={`Páginas de ${nombre}`}>
+      <span className="paginacion-resumen">{p.desde + 1}–{p.hasta} de {p.total} {nombre}</span>
+      {p.paginas > 1 && (
+        <span className="paginacion-botones">
+          <button className="boton-icono" onClick={() => ir(p.pagina - 1)} disabled={p.pagina === 1} aria-label="Página anterior">
+            <Icono nombre="izquierda" size={18} />
+          </button>
+          {numerosVisibles(p.pagina, p.paginas).map((n, i) => (n === "…"
+            ? <span key={`s${i}`} className="paginacion-salto" aria-hidden="true">…</span>
+            : <button key={n} className={`paginacion-num ${n === p.pagina ? "on" : ""}`} onClick={() => ir(n)}
+                aria-label={`Página ${n}`} aria-current={n === p.pagina ? "page" : undefined}>{n}</button>))}
+          <button className="boton-icono" onClick={() => ir(p.pagina + 1)} disabled={p.pagina === p.paginas} aria-label="Página siguiente">
+            <Icono nombre="derecha" size={18} />
+          </button>
+        </span>
+      )}
+    </nav>
+  );
+}

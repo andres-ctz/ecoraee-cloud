@@ -155,3 +155,19 @@ def test_almacenamiento_s3_con_moto(monkeypatch):
         s3.borrar("evidencias/x/a.png")
         with pytest.raises(Exception):
             s3.cliente.head_object(Bucket="ecoraee-evidencias-test", Key="evidencias/x/a.png")
+
+
+def test_actas_de_una_transferencia(client, h):
+    lote = client.post("/lotes", json={"dispositivos": [liviano()]}, headers=h["generador1"]).json()
+    client.post(f"/lotes/{lote['lote_id']}/recepcion", json={"centro_id": 1}, headers=h["operador"])
+    t = client.post("/transferencias", json={"centro_origen_id": 1, "centro_destino_id": 3,
+                                             "dispositivos": lote["dispositivos"]}, headers=h["coordinador"])
+    tid = t.json()["id"]
+    assert client.get(f"/transferencias/{tid}/evidencias", headers=h["coordinador"]).json() == []
+    assert subir(client, h["coordinador"], PDF, nombre="acta.pdf", proposito="TRANSFERENCIA", transferencia_id=tid).status_code == 201
+    actas = client.get(f"/transferencias/{tid}/evidencias", headers=h["coordinador"]).json()
+    assert [a["nombre_archivo"] for a in actas] == ["acta.pdf"] and actas[0]["subida_por"]
+    # El acta se puede abrir (vista y descarga) con su URL de acceso
+    assert client.get(f"/evidencias/{actas[0]['id']}/acceso", headers=h["coordinador"]).status_code == 200
+    assert client.get(f"/transferencias/{tid}/evidencias", headers=h["generador1"]).status_code == 403
+    assert client.get("/transferencias/999999/evidencias", headers=h["coordinador"]).status_code == 404

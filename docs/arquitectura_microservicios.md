@@ -93,8 +93,8 @@ cd backend && DEMO_PASSWORD='...' python -m scripts.set_demo_passwords
 
 | Prueba | Resultado |
 |---|---|
-| `pytest` en modo monolito (en proceso) | 40 pasan |
-| `pytest` contra el gateway (`API_URL=http://localhost:8000`) | 39 pasan, 1 omitida (cambia la configuración dentro del proceso, no aplica por HTTP) |
+| `pytest` en modo monolito (en proceso) | 41 pasan |
+| `pytest` contra el gateway (`API_URL=http://localhost:8000`) | 40 pasan, 1 omitida (cambia la configuración dentro del proceso, no aplica por HTTP) |
 | Salud de los 5 servicios y del gateway | `{"status":"ok","servicio":...}` en cada uno |
 | Llamada entre servicios | Los logs de `trazabilidad` registran `GET /dispositivos/{id}` desde la IP de `evidencias` |
 | Escalado `--scale trazabilidad=3` | 10 peticiones repartidas 3 / 4 / 3 entre las réplicas, sin reiniciar el gateway |
