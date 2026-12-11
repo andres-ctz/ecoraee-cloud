@@ -7,7 +7,7 @@ import Acceso from "./landing/Acceso";
 import RedFlujo from "./landing/RedFlujo";
 import Solicitudes from "./Solicitudes";
 import { Icono, Marca } from "./landing/Iconos";
-import { Aviso, Campo, Cargando, Encabezado, Estado, Vacio, fecha, legible, nombreEstado, num, useAccion } from "./ui";
+import { Aviso, Campo, Cargando, Encabezado, Estado, Paginacion, Vacio, fecha, legible, nombreEstado, num, useAccion, usePaginado } from "./ui";
 import "./landing/landing.css";
 import "./sistema.css";
 
@@ -143,10 +143,21 @@ function Dispositivos({ user }) {
   const [estado, setEstado] = useState("");
   const [sel, setSel] = useState(null);
   const [err, setErr] = useState("");
-  const cargar = useCallback(
-    () => api(`/dispositivos?limit=200${estado ? `&estado=${estado}` : ""}`).then(setLista).catch((e) => setErr(e.message)),
-    [estado],
-  );
+  // La API entrega hasta 200 por consulta: se piden tandas hasta traer todos, y se pagina aquí de 10 en 10
+  const cargar = useCallback(async () => {
+    try {
+      const todos = [];
+      for (let offset = 0; ; offset += 200) {
+        const tanda = await api(`/dispositivos?limit=200&offset=${offset}${estado ? `&estado=${estado}` : ""}`);
+        todos.push(...tanda);
+        if (tanda.length < 200) break;
+      }
+      setLista(todos);
+    } catch (e) { setErr(e.message); }
+  }, [estado]);
+  const pag = usePaginado(lista || [], 10, estado);
+  const tablaRef = useRef(null);
+  const subir = () => tablaRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   useEffect(() => { cargar(); }, [cargar]);
   useEffect(() => { api("/catalogos/estados").then(setEstados); }, []);
   const cerrarHoja = useCallback(() => setSel(null), []);
@@ -166,7 +177,7 @@ function Dispositivos({ user }) {
         Cada equipo de la red con su estado en el ciclo. Elige uno para ver su trazabilidad completa.
       </Encabezado>
       {err && <p className="aviso error" role="alert">{err}</p>}
-      <section className="superficie superficie-tabla">
+      <section className="superficie superficie-tabla" ref={tablaRef}>
         {!lista ? <Cargando filas={8} /> : lista.length === 0 ? <Vacio>No hay equipos en este estado. Prueba con «Todos».</Vacio> : (
           <>
             <p className="superficie-nota">{num(lista.length)} equipos{estado ? ` en estado ${nombreEstado(estado)}` : ""}</p>
@@ -174,7 +185,7 @@ function Dispositivos({ user }) {
               <table className="tabla tabla-clic">
                 <thead><tr><th className="num">#</th><th>Serie</th><th>Equipo</th><th className="num">kg</th><th>Estado</th><th>Clasificación</th><th>Lote</th><th>Centro</th></tr></thead>
                 <tbody>
-                  {lista.map((d) => (
+                  {pag.items.map((d) => (
                     <tr key={d.id} className={sel === d.id ? "sel" : ""} onClick={() => setSel(d.id)}>
                       <td className="num"><button className="enlace-fila" onClick={(e) => { e.stopPropagation(); setSel(d.id); }} aria-label={`Ver dispositivo ${d.id}`}>{d.id}</button></td>
                       <td className="mono sin-corte">{d.numero_serie || "—"}</td>
@@ -189,6 +200,7 @@ function Dispositivos({ user }) {
                 </tbody>
               </table>
             </div>
+            <Paginacion p={pag} nombre="equipos" onCambio={subir} />
           </>
         )}
       </section>
@@ -212,6 +224,8 @@ function Lotes({ user }) {
   const [centroId, setCentroId] = useState("");
   const [msg, ejecutar] = useAccion();
   const cargar = () => api("/lotes").then(setLotes);
+  const pagLotes = usePaginado(lotes || [], 10);
+  const tablaLotes = useRef(null);
   useEffect(() => {
     cargar();
     api("/catalogos/categorias").then(setCats);
@@ -284,13 +298,13 @@ function Lotes({ user }) {
         </form>
       )}
       <Aviso msg={msg} />
-      <section className="superficie superficie-tabla">
+      <section className="superficie superficie-tabla" ref={tablaLotes}>
         {!lotes ? <Cargando /> : lotes.length === 0 ? <Vacio>Aún no hay lotes registrados.</Vacio> : (
           <div className="tabla-marco">
             <table className="tabla">
               <thead><tr><th>Código</th><th className="num">Equipos</th><th>Creado</th><th>Recepción</th><th><span className="sr">Acciones</span></th></tr></thead>
               <tbody>
-                {lotes.map((l) => (
+                {pagLotes.items.map((l) => (
                   <tr key={l.id}>
                     <td><b className="mono">{l.codigo}</b></td><td className="num">{l.cantidad_dispositivos}</td><td className="tenue">{fecha(l.creado_en)}</td>
                     <td>{l.recibido ? <span className="chip chip-verde">Recibido</span> : <span className="chip chip-oro">Pendiente</span>}</td>
@@ -304,6 +318,7 @@ function Lotes({ user }) {
             </table>
           </div>
         )}
+        {lotes && <Paginacion p={pagLotes} nombre="lotes" onCambio={() => tablaLotes.current?.scrollIntoView({ behavior: "smooth", block: "start" })} />}
       </section>
     </>
   );

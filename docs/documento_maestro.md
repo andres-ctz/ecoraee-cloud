@@ -130,10 +130,10 @@ ecoraee-cloud/
 ├── frontend/              Interfaz web (React + Vite)
 │   └── src/
 │       ├── landing/       Página pública y pantalla de acceso
-│       ├── App.jsx        Sistema: pestañas, dispositivos, lotes, red
+│       ├── App.jsx        Sistema: pestañas, dispositivos, lotes, red (listas paginadas de 10 en 10)
 │       ├── Extras.jsx     Evidencias, cierre, transferencias y actas
 │       ├── Previsualizacion.jsx  Visor de fotos/PDF y vista previa antes de subir
-│       ├── Solicitudes.jsx       Solicitudes de recolección/entrega (paginadas de 10 en 10)
+│       ├── Solicitudes.jsx       Solicitudes de recolección/entrega
 │       ├── Indicadores.jsx       Dashboard
 │       └── ui.jsx         Piezas compartidas (avisos, campos, paginación, ...)
 ├── database/              Base de datos PostgreSQL
@@ -252,8 +252,8 @@ Ejemplo: un técnico abre una evidencia de un equipo.
 | **Página principal** (pública) | Cualquiera | Explica el proyecto, muestra cifras agregadas en vivo y la red de centros animada |
 | **Acceso** | Cualquiera | Iniciar sesión con correo y contraseña |
 | **Indicadores** | Admin, coordinador, operador, técnico, comité | Equipos por estado, categoría, centro y destino; tasas de reutilización y reciclaje; cuellos de botella |
-| **Dispositivos** | Todos menos beneficiaria | Lista de equipos con filtro por estado. Al elegir uno se abre su **hoja de detalle**: datos, historial completo, evaluación técnica, cambio de estado, **evidencias con previsualización**, corrección de datos y cierre de trazabilidad |
-| **Lotes** | Igual que Dispositivos | Registrar un lote con varios equipos en una sola operación y recibirlo en un acopio |
+| **Dispositivos** | Todos menos beneficiaria | Lista de todos los equipos, **paginada de 10 en 10**, con filtro por estado. Al elegir uno se abre su **hoja de detalle**: datos, historial completo, evaluación técnica, cambio de estado, **evidencias con previsualización**, corrección de datos y cierre de trazabilidad |
+| **Lotes** | Igual que Dispositivos | Registrar un lote con varios equipos en una sola operación y recibirlo en un acopio. Lista **paginada de 10 en 10** |
 | **Solicitudes** | Generador, operador, coordinador, admin, comité | Pedir recolección o avisar entrega de un lote; programar fecha; cancelar. **Lista paginada de 10 en 10** con flechas y números |
 | **Transferencias** | Coordinador, admin | Mover equipos entre centros. Cada transferencia necesita un acta: la **ventana de actas** permite ver, descargar y subir actas con vista previa antes de ejecutarla |
 | **Red de flujo** | Coordinador, admin, comité | Elegir un escenario y calcular el flujo máximo; muestra el grafo con aristas saturadas y el corte mínimo |
