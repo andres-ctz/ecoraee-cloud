@@ -1,0 +1,617 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::LanguageExtensions   # habilita Fn::ForEach (un bloque para los 5 microservicios)
+Description: >
+  EcoRAEE Cloud - capa de aplicación: los 5 microservicios en ECS Fargate, el ALB que reparte por
+  ruta (hace de API Gateway), descubrimiento de servicios (Cloud Map), CloudFront con un solo dominio
+  (/ -> frontend en S3 privado, /api/* -> ALB), escalado automático, alarmas y tablero de CloudWatch.
+
+Parameters:
+  PilaBase:
+    Type: String
+    Default: ecoraee-base
+    Description: Nombre de la pila base (exporta ECR, secretos y RDS)
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Default: vpc-03b2c717db731b185
+  SubredPublicaA:
+    Type: AWS::EC2::Subnet::Id
+    Default: subnet-05c5a565cb1ac5d1b
+  SubredPublicaB:
+    Type: AWS::EC2::Subnet::Id
+    Default: subnet-03ff64a6cc754ad89
+  SubredPrivadaA:
+    Type: AWS::EC2::Subnet::Id
+    Default: subnet-02b240c5639ca6eb3
+  SubredPrivadaB:
+    Type: AWS::EC2::Subnet::Id
+    Default: subnet-00cdd5308abe35533
+  SgAlb:
+    Type: AWS::EC2::SecurityGroup::Id
+    Default: sg-0b4a448394ce4fa6e
+  SgApp:
+    Type: AWS::EC2::SecurityGroup::Id
+    Default: sg-0d7d5f1f0d677cb24
+  BucketFrontend:
+    Type: String
+    Default: ecoraee-frontend-322126340195
+  BucketEvidencias:
+    Type: String
+    Default: ecoraee-evidencias-322126340195
+  EtiquetaImagen:
+    Type: String
+    Default: latest
+    Description: Etiqueta de la imagen ecoraee-api en ECR (la que publicó CodeBuild)
+  TareasPorServicio:
+    Type: Number
+    Default: 1
+    MinValue: 0
+    MaxValue: 4
+    Description: Tareas de cada servicio (0 = apagado sin borrar nada)
+  CorreoAlertas:
+    Type: String
+    Default: ""
+    Description: Correo que recibe las alarmas (opcional; AWS pide confirmarlo)
+
+Conditions:
+  HayCorreo: !Not [!Equals [!Ref CorreoAlertas, ""]]
+
+Resources:
+  # ---------- Red ----------
+  # Los servicios se hablan entre sí por el puerto 8000 (evidencias -> trazabilidad)
+  EntradaEntreServicios:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref SgApp
+      IpProtocol: tcp
+      FromPort: 8000
+      ToPort: 8000
+      SourceSecurityGroupId: !Ref SgApp
+      Description: Llamadas entre microservicios (Cloud Map)
+
+  # ---------- Cómputo ----------
+  Cluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: ecoraee
+
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /ecs/ecoraee
+      RetentionInDays: 14
+
+  EspacioNombres:
+    Type: AWS::ServiceDiscovery::PrivateDnsNamespace
+    Properties:
+      Name: ecoraee.local
+      Vpc: !Ref VpcId
+      Description: Nombres internos de los microservicios (p. ej. trazabilidad.ecoraee.local)
+
+  # Rol que usa ECS para arrancar la tarea: bajar la imagen, escribir logs y leer los secretos
+  RolEjecucion:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ecoraee-ecs-ejecucion
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
+      Policies:
+        - PolicyName: leer-secretos
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource:
+                  - Fn::ImportValue: !Sub "${PilaBase}-SecretoBaseDatosArn"
+                  - Fn::ImportValue: !Sub "${PilaBase}-SecretoJwtArn"
+
+  # Rol de la aplicación: solo puede tocar las evidencias (sin access keys en ninguna parte)
+  RolTarea:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ecoraee-ecs-tarea
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ecs-tasks.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: evidencias-s3
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [s3:PutObject, s3:GetObject, s3:DeleteObject]
+                Resource: !Sub "arn:aws:s3:::${BucketEvidencias}/evidencias/*"
+
+  # Un bloque por microservicio: definición de tarea, nombre interno, grupo de destino y servicio
+  Fn::ForEach::Microservicios:
+    - Servicio
+    - [auth, trazabilidad, evidencias, red, indicadores]
+    - "Tarea${Servicio}":
+        Type: AWS::ECS::TaskDefinition
+        Properties:
+          Family: !Sub "ecoraee-${Servicio}"
+          Cpu: "256"
+          Memory: "512"
+          NetworkMode: awsvpc
+          RequiresCompatibilities: [FARGATE]
+          RuntimePlatform: { OperatingSystemFamily: LINUX, CpuArchitecture: X86_64 }
+          ExecutionRoleArn: !GetAtt RolEjecucion.Arn
+          TaskRoleArn: !GetAtt RolTarea.Arn
+          ContainerDefinitions:
+            - Name: api
+              Image: !Sub
+                - "${Repo}:${EtiquetaImagen}"
+                - Repo: { "Fn::ImportValue": !Sub "${PilaBase}-RepoApiUri" }
+              Essential: true
+              PortMappings: [{ ContainerPort: 8000, Protocol: tcp }]
+              Environment:
+                - { Name: SERVICIO, Value: !Ref Servicio }
+                - { Name: DB_HOST, Value: { "Fn::ImportValue": !Sub "${PilaBase}-BaseDatosHost" } }
+                - { Name: DB_PORT, Value: "5432" }
+                - { Name: DB_NAME, Value: ecoraee }
+                - { Name: DB_USER, Value: ecoraee_admin }
+                - { Name: CORS_ORIGINS, Value: !Sub "https://${Distribucion.DomainName}" }
+                - { Name: STORAGE_BACKEND, Value: s3 }
+                - { Name: S3_BUCKET_EVIDENCIAS, Value: !Ref BucketEvidencias }
+                - { Name: AWS_REGION, Value: !Ref AWS::Region }
+                - { Name: TRAZABILIDAD_URL, Value: "http://trazabilidad.ecoraee.local:8000" }
+              Secrets:
+                - Name: DB_PASSWORD
+                  ValueFrom: !Sub
+                    - "${Arn}:password::"
+                    - Arn: { "Fn::ImportValue": !Sub "${PilaBase}-SecretoBaseDatosArn" }
+                - Name: JWT_SECRET
+                  ValueFrom: { "Fn::ImportValue": !Sub "${PilaBase}-SecretoJwtArn" }
+              LogConfiguration:
+                LogDriver: awslogs
+                Options:
+                  awslogs-group: !Ref Logs
+                  awslogs-region: !Ref AWS::Region
+                  awslogs-stream-prefix: !Ref Servicio
+
+      "Registro${Servicio}":
+        Type: AWS::ServiceDiscovery::Service
+        Properties:
+          Name: !Ref Servicio
+          NamespaceId: !GetAtt EspacioNombres.Id
+          DnsConfig:
+            RoutingPolicy: MULTIVALUE
+            DnsRecords: [{ Type: A, TTL: 10 }]
+          HealthCheckCustomConfig: { FailureThreshold: 1 }
+
+      "Grupo${Servicio}":
+        Type: AWS::ElasticLoadBalancingV2::TargetGroup
+        Properties:
+          Name: !Sub "ecoraee-${Servicio}"
+          TargetType: ip
+          Protocol: HTTP
+          Port: 8000
+          VpcId: !Ref VpcId
+          HealthCheckPath: /health
+          HealthCheckIntervalSeconds: 15
+          HealthyThresholdCount: 2
+          UnhealthyThresholdCount: 3
+          TargetGroupAttributes:
+            - { Key: deregistration_delay.timeout_seconds, Value: "15" }
+
+      "Servicio${Servicio}":
+        Type: AWS::ECS::Service
+        DependsOn: [ReglaSalud, ReglaEvidencias, ReglaTrazabilidad, ReglaRed, ReglaIndicadores, ReglaAuth]
+        Properties:
+          ServiceName: !Ref Servicio
+          Cluster: !Ref Cluster
+          LaunchType: FARGATE
+          TaskDefinition: !GetAtt [!Sub "Tarea${Servicio}", TaskDefinitionArn]
+          DesiredCount: !Ref TareasPorServicio
+          HealthCheckGracePeriodSeconds: 60
+          NetworkConfiguration:
+            AwsvpcConfiguration:
+              Subnets: [!Ref SubredPrivadaA, !Ref SubredPrivadaB]
+              SecurityGroups: [!Ref SgApp]
+              AssignPublicIp: DISABLED
+          LoadBalancers:
+            - ContainerName: api
+              ContainerPort: 8000
+              TargetGroupArn: !GetAtt [!Sub "Grupo${Servicio}", TargetGroupArn]
+          ServiceRegistries:
+            - RegistryArn: !GetAtt [!Sub "Registro${Servicio}", Arn]
+          DeploymentConfiguration:
+            MinimumHealthyPercent: 100
+            MaximumPercent: 200
+            DeploymentCircuitBreaker: { Enable: true, Rollback: true }
+          PropagateTags: SERVICE
+          Tags: [{ Key: Proyecto, Value: EcoRAEE }]
+
+  # Tarea de una sola ejecución que carga los scripts SQL en RDS (no es un servicio)
+  TareaCargaBase:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: ecoraee-db-init
+      Cpu: "256"
+      Memory: "512"
+      NetworkMode: awsvpc
+      RequiresCompatibilities: [FARGATE]
+      ExecutionRoleArn: !GetAtt RolEjecucion.Arn
+      ContainerDefinitions:
+        - Name: db-init
+          Image: !Sub
+            - "${Repo}:${EtiquetaImagen}"
+            - Repo: { "Fn::ImportValue": !Sub "${PilaBase}-RepoDbInitUri" }
+          Essential: true
+          Environment:
+            - { Name: PGHOST, Value: { "Fn::ImportValue": !Sub "${PilaBase}-BaseDatosHost" } }
+            - { Name: PGPORT, Value: "5432" }
+            - { Name: PGDATABASE, Value: ecoraee }
+            - { Name: PGUSER, Value: ecoraee_admin }
+          Secrets:
+            - Name: PGPASSWORD
+              ValueFrom: !Sub
+                - "${Arn}:password::"
+                - Arn: { "Fn::ImportValue": !Sub "${PilaBase}-SecretoBaseDatosArn" }
+          LogConfiguration:
+            LogDriver: awslogs
+            Options:
+              awslogs-group: !Ref Logs
+              awslogs-region: !Ref AWS::Region
+              awslogs-stream-prefix: db-init
+
+  # ---------- Escalado automático de trazabilidad (el servicio con más tráfico) ----------
+  EscaladoTrazabilidad:
+    Type: AWS::ApplicationAutoScaling::ScalableTarget
+    Properties:
+      ServiceNamespace: ecs
+      ScalableDimension: ecs:service:DesiredCount
+      ResourceId: !Sub "service/${Cluster}/${Serviciotrazabilidad.Name}"
+      MinCapacity: !Ref TareasPorServicio
+      MaxCapacity: 3
+
+  PoliticaEscaladoTrazabilidad:
+    Type: AWS::ApplicationAutoScaling::ScalingPolicy
+    Properties:
+      PolicyName: trazabilidad-cpu-60
+      PolicyType: TargetTrackingScaling
+      ScalingTargetId: !Ref EscaladoTrazabilidad
+      TargetTrackingScalingPolicyConfiguration:
+        TargetValue: 60
+        PredefinedMetricSpecification: { PredefinedMetricType: ECSServiceAverageCPUUtilization }
+        ScaleInCooldown: 120
+        ScaleOutCooldown: 60
+
+  # ---------- Balanceador: reparte cada ruta a su microservicio (como gateway/nginx.conf) ----------
+  Balanceador:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: ecoraee-alb
+      Scheme: internet-facing
+      Type: application
+      Subnets: [!Ref SubredPublicaA, !Ref SubredPublicaB]
+      SecurityGroups: [!Ref SgAlb]
+      LoadBalancerAttributes:
+        - { Key: routing.http.drop_invalid_header_fields.enabled, Value: "true" }
+
+  Oyente:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref Balanceador
+      Port: 80
+      Protocol: HTTP
+      DefaultActions:
+        - Type: fixed-response
+          FixedResponseConfig:
+            StatusCode: "404"
+            ContentType: application/json
+            MessageBody: '{"detail":"Ruta no encontrada en el gateway"}'
+
+  ReglaSaludGateway:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref Oyente
+      Priority: 1
+      Conditions: [{ Field: path-pattern, PathPatternConfig: { Values: [/health] } }]
+      Actions:
+        - Type: fixed-response
+          FixedResponseConfig:
+            StatusCode: "200"
+            ContentType: application/json
+            MessageBody: '{"status":"ok","servicio":"gateway"}'
+
+  # /salud/<servicio> -> /health del servicio (reescritura de ruta en el ALB)
+  ReglaSalud:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref Oyente
+      Priority: 2
+      Conditions: [{ Field: path-pattern, PathPatternConfig: { Values: [/salud/auth] } }]
+      Transforms:
+        - Type: url-rewrite
+          UrlRewriteConfig: { Rewrites: [{ Regex: "^/salud/auth$", Replace: /health }] }
+      Actions: [{ Type: forward, TargetGroupArn: !Ref Grupoauth }]
+
+  ReglaSaludTrazabilidad:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref Oyente
+      Priority: 3
+      Conditions: [{ Field: path-pattern, PathPatternConfig: { Values: [/salud/trazabilidad] } }]
+      Transforms:
+        - Type: url-rewrite
+          UrlRewriteConfig: { Rewrites: [{ Regex: "^/salud/trazabilidad$", Replace: /health }] }
+      Actions: [{ Type: forward, TargetGroupArn: !Ref Grupotrazabilidad }]
+
+  ReglaSaludEvidencias:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref Oyente
+      Priority: 4
+      Conditions: [{ Field: path-pattern, PathPatternConfig: { Values: [/salud/evidencias] } }]
+      Transforms:
+        - Type: url-rewrite
+          UrlRewriteConfig: { Rewrites: [{ Regex: "^/salud/evidencias$", Replace: /health }] }
+      Actions: [{ Type: forward, TargetGroupArn: !Ref Grupoevidencias }]
+
+  ReglaSaludRed:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref Oyente
+      Priority: 5
+      Conditions: [{ Field: path-pattern, PathPatternConfig: { Values: [/salud/red] } }]
+      Transforms:
+        - Type: url-rewrite
+          UrlRewriteConfig: { Rewrites: [{ Regex: "^/salud/red$", Replace: /health }] }
+      Actions: [{ Type: forward, TargetGroupArn: !Ref Grupored }]
+
+  ReglaSaludIndicadores:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref Oyente
+      Priority: 6
+      Conditions: [{ Field: path-pattern, PathPatternConfig: { Values: [/salud/indicadores] } }]
+      Transforms:
+        - Type: url-rewrite
+          UrlRewriteConfig: { Rewrites: [{ Regex: "^/salud/indicadores$", Replace: /health }] }
+      Actions: [{ Type: forward, TargetGroupArn: !Ref Grupoindicadores }]
+
+  # Las rutas de evidencias van antes que las de dispositivos/transferencias (más específicas)
+  ReglaEvidencias:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref Oyente
+      Priority: 10
+      Conditions:
+        - Field: path-pattern
+          PathPatternConfig:
+            Values: [/dispositivos/*/evidencias, /transferencias/*/evidencias, /evidencias, /evidencias/*]
+      Actions: [{ Type: forward, TargetGroupArn: !Ref Grupoevidencias }]
+
+  ReglaResumenTrazabilidad:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref Oyente
+      Priority: 20
+      Conditions: [{ Field: path-pattern, PathPatternConfig: { Values: [/indicadores/resumen] } }]
+      Actions: [{ Type: forward, TargetGroupArn: !Ref Grupotrazabilidad }]
+
+  ReglaTrazabilidad:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref Oyente
+      Priority: 30
+      Conditions:
+        - Field: path-pattern
+          PathPatternConfig:
+            Values: [/dispositivos*, /lotes*, /transferencias*, /solicitudes*, /catalogos/*]
+      Actions: [{ Type: forward, TargetGroupArn: !Ref Grupotrazabilidad }]
+
+  ReglaRed:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref Oyente
+      Priority: 40
+      Conditions: [{ Field: path-pattern, PathPatternConfig: { Values: [/red/*] } }]
+      Actions: [{ Type: forward, TargetGroupArn: !Ref Grupored }]
+
+  ReglaIndicadores:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref Oyente
+      Priority: 50
+      Conditions: [{ Field: path-pattern, PathPatternConfig: { Values: [/indicadores/*, /publico/*] } }]
+      Actions: [{ Type: forward, TargetGroupArn: !Ref Grupoindicadores }]
+
+  ReglaAuth:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref Oyente
+      Priority: 60
+      Conditions: [{ Field: path-pattern, PathPatternConfig: { Values: [/auth/*] } }]
+      Actions: [{ Type: forward, TargetGroupArn: !Ref Grupoauth }]
+
+  # ---------- CloudFront: un solo dominio HTTPS para el frontend y la API ----------
+  # /api/dispositivos -> /dispositivos antes de llegar al ALB
+  QuitarPrefijoApi:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: ecoraee-quitar-prefijo-api
+      AutoPublish: true
+      FunctionConfig: { Comment: "Quita /api de la ruta antes de ir al ALB", Runtime: cloudfront-js-2.0 }
+      FunctionCode: |
+        function handler(event) {
+          var req = event.request;
+          req.uri = req.uri.replace(/^\/api/, "") || "/";
+          return req;
+        }
+
+  ControlAccesoS3:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: ecoraee-frontend-oac
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  Distribucion:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Comment: EcoRAEE Cloud - frontend y API
+        Enabled: true
+        HttpVersion: http2and3
+        PriceClass: PriceClass_100
+        DefaultRootObject: index.html
+        Origins:
+          - Id: frontend-s3
+            DomainName: !Sub "${BucketFrontend}.s3.${AWS::Region}.amazonaws.com"
+            OriginAccessControlId: !GetAtt ControlAccesoS3.Id
+            S3OriginConfig: { OriginAccessIdentity: "" }
+          - Id: api-alb
+            DomainName: !GetAtt Balanceador.DNSName
+            CustomOriginConfig:
+              OriginProtocolPolicy: http-only
+              HTTPPort: 80
+              OriginReadTimeout: 30
+        DefaultCacheBehavior:
+          TargetOriginId: frontend-s3
+          ViewerProtocolPolicy: redirect-to-https
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6          # Managed-CachingOptimized
+        CacheBehaviors:
+          - PathPattern: /api/*
+            TargetOriginId: api-alb
+            ViewerProtocolPolicy: redirect-to-https
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad        # Managed-CachingDisabled
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac # Managed-AllViewerExceptHostHeader
+            FunctionAssociations:
+              - EventType: viewer-request
+                FunctionARN: !GetAtt QuitarPrefijoApi.FunctionMetadata.FunctionARN
+
+  # El bucket del frontend deja de ser público: solo CloudFront puede leerlo
+  PoliticaBucketFrontend:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref BucketFrontend
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: SoloCloudFront
+            Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub "arn:aws:s3:::${BucketFrontend}/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribucion}"
+          - Sid: SoloHTTPS
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource: [!Sub "arn:aws:s3:::${BucketFrontend}", !Sub "arn:aws:s3:::${BucketFrontend}/*"]
+            Condition: { Bool: { aws:SecureTransport: "false" } }
+
+  # ---------- Monitoreo ----------
+  TemaAlertas:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: ecoraee-alertas
+      DisplayName: Alertas EcoRAEE
+
+  SuscripcionCorreo:
+    Type: AWS::SNS::Subscription
+    Condition: HayCorreo
+    Properties:
+      TopicArn: !Ref TemaAlertas
+      Protocol: email
+      Endpoint: !Ref CorreoAlertas
+
+  AlarmaErrores5xx:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: ecoraee-api-errores-5xx
+      AlarmDescription: La API respondió más de 10 errores 5xx en 5 minutos
+      Namespace: AWS/ApplicationELB
+      MetricName: HTTPCode_Target_5XX_Count
+      Dimensions: [{ Name: LoadBalancer, Value: !GetAtt Balanceador.LoadBalancerFullName }]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 10
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref TemaAlertas]
+
+  AlarmaTrazabilidadSinTareas:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: ecoraee-trazabilidad-sin-destinos-sanos
+      AlarmDescription: El servicio de trazabilidad no tiene ninguna tarea sana detrás del ALB
+      Namespace: AWS/ApplicationELB
+      MetricName: HealthyHostCount
+      Dimensions:
+        - { Name: LoadBalancer, Value: !GetAtt Balanceador.LoadBalancerFullName }
+        - { Name: TargetGroup, Value: !GetAtt Grupotrazabilidad.TargetGroupFullName }
+      Statistic: Minimum
+      Period: 60
+      EvaluationPeriods: 3
+      Threshold: 1
+      ComparisonOperator: LessThanThreshold
+      TreatMissingData: breaching
+      AlarmActions: [!Ref TemaAlertas]
+
+  AlarmaCpuBaseDatos:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: ecoraee-rds-cpu-alta
+      AlarmDescription: La CPU de RDS supera el 80 % durante 10 minutos
+      Namespace: AWS/RDS
+      MetricName: CPUUtilization
+      Dimensions: [{ Name: DBInstanceIdentifier, Value: { "Fn::ImportValue": !Sub "${PilaBase}-BaseDatosId" } }]
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 80
+      ComparisonOperator: GreaterThanThreshold
+      AlarmActions: [!Ref TemaAlertas]
+
+  Tablero:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: EcoRAEE
+      DashboardBody: !Sub
+        - |
+          {"widgets":[
+            {"type":"metric","x":0,"y":0,"width":12,"height":6,"properties":{"title":"Peticiones y errores de la API (ALB)","region":"${AWS::Region}","stat":"Sum","period":60,
+              "metrics":[["AWS/ApplicationELB","RequestCount","LoadBalancer","${Alb}"],[".","HTTPCode_Target_4XX_Count",".","."],[".","HTTPCode_Target_5XX_Count",".","."]]}},
+            {"type":"metric","x":12,"y":0,"width":12,"height":6,"properties":{"title":"Tiempo de respuesta (p95, s)","region":"${AWS::Region}","stat":"p95","period":60,
+              "metrics":[["AWS/ApplicationELB","TargetResponseTime","LoadBalancer","${Alb}"]]}},
+            {"type":"metric","x":0,"y":6,"width":12,"height":6,"properties":{"title":"CPU por microservicio (%)","region":"${AWS::Region}","stat":"Average","period":60,
+              "metrics":[["AWS/ECS","CPUUtilization","ClusterName","ecoraee","ServiceName","auth"],["...","trazabilidad"],["...","evidencias"],["...","red"],["...","indicadores"]]}},
+            {"type":"metric","x":12,"y":6,"width":12,"height":6,"properties":{"title":"Base de datos RDS","region":"${AWS::Region}","stat":"Average","period":60,
+              "metrics":[["AWS/RDS","CPUUtilization","DBInstanceIdentifier","${Bd}"],[".","DatabaseConnections",".","."]]}}
+          ]}
+        - Alb: !GetAtt Balanceador.LoadBalancerFullName
+          Bd: { "Fn::ImportValue": !Sub "${PilaBase}-BaseDatosId" }
+
+Outputs:
+  UrlSistema:
+    Description: Dirección pública del sistema (frontend y API en /api)
+    Value: !Sub "https://${Distribucion.DomainName}"
+  DistribucionId:
+    Value: !Ref Distribucion
+  DnsBalanceador:
+    Value: !GetAtt Balanceador.DNSName
+  Cluster:
+    Value: !Ref Cluster
+  TareaCargaBase:
+    Value: !Ref TareaCargaBase

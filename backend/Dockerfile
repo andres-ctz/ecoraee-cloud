@@ -14,6 +14,8 @@ RUN pip install --no-cache-dir -r requirements-servicio.txt
 COPY math/flujo_maximo.py /srv/math/flujo_maximo.py
 COPY backend/app app
 COPY backend/servicios servicios
+# Utilidades de administración (p. ej. scripts.set_demo_passwords, como tarea única en ECS)
+COPY backend/scripts scripts
 
 # Usuario sin privilegios; la carpeta de evidencias locales queda escribible para él
 RUN useradd --create-home --uid 10001 ecoraee \
