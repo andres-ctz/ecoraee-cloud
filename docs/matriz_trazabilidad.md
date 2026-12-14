@@ -6,7 +6,7 @@ lo implementa, la prueba que lo verifica y el archivo de evidencia. El detalle d
 está en [`plan_pruebas.md`](plan_pruebas.md) y el índice de archivos en
 [`../evidence/README.md`](../evidence/README.md).
 
-**Estado al 2026-12-09:** ✅ cumple con evidencia · 🟡 parcial · ⏳ pendiente del despliegue en AWS.
+**Estado al 2026-12-14 (desplegado en AWS):** ✅ cumple con evidencia · 🟡 parcial · ⏳ pendiente del despliegue en AWS.
 
 ## Objetivos (sección 2.2)
 
@@ -33,13 +33,13 @@ está en [`plan_pruebas.md`](plan_pruebas.md) y el índice de archivos en
 
 | Requisito | Componente | Prueba | Evidencia | Estado |
 |---|---|---|---|:-:|
-| RF-CL-01 Frontend en S3 | `infrastructure/` (por crear); build de `frontend/` | CP-10 | `evidence/nube/` | ⏳ |
-| RF-CL-02 API en EC2/ECS conectada de forma segura | `infrastructure/`; `backend/` | CP-10 | `evidence/nube/` | ⏳ |
-| RF-CL-03 VPC pública/privada, grupos de seguridad y rutas | `infrastructure/` | CP-10 | `evidence/nube/` | ⏳ |
-| RF-CL-04 IAM de mínimo privilegio | `infrastructure/`; `backend/app/storage.py` usa el rol de la instancia, sin claves | CP-11 | `evidence/nube/`; `backend/tests/test_evidencias.py::test_almacenamiento_s3_con_moto` (local) | 🟡 |
-| RF-CL-05 IaC con CloudFormation | `infrastructure/` | CP-12 | `evidence/nube/` | ⏳ |
-| RF-CL-06 Logs, métricas y alarmas | `infrastructure/` | CP-13 | `evidence/nube/` | ⏳ |
-| RF-CL-07 CI/CD, contenedores, costos, escalabilidad | `infrastructure/`, `docs/` | revisión | `evidence/nube/` | ⏳ |
+| RF-CL-01 Frontend en S3 | `infrastructure/app.yml` (S3 privado + CloudFront con OAC); `buildspec.yml` publica el build de `frontend/` | CP-10 | `evidence/nube/punta_a_punta.txt`, `capturas/01_pagina_publica.png` | ✅ |
+| RF-CL-02 API en EC2/ECS conectada de forma segura | 5 servicios en ECS Fargate en subredes privadas detrás de un ALB y CloudFront (HTTPS) | CP-10 | `evidence/nube/CP-10_conectividad.txt`, `pruebas_api_nube.txt` | ✅ |
+| RF-CL-03 VPC pública/privada, grupos de seguridad y rutas | VPC 10.20.0.0/16 en 2 zonas, NAT, cadena SG-ALB → SG-App → SG-RDS (`base.yml`, `app.yml`) | CP-10 | `evidence/nube/CP-10_conectividad.txt` | ✅ |
+| RF-CL-04 IAM de mínimo privilegio | `infrastructure/`; `backend/app/storage.py` usa el rol de la instancia, sin claves | CP-11 | `evidence/nube/CP-11_iam_rol_de_la_app.txt` | ✅ |
+| RF-CL-05 IaC con CloudFormation | `infrastructure/base.yml`, `app.yml` (2 pilas, 66 recursos) | CP-12 | `evidence/nube/CP-12_iac.md` | ✅ |
+| RF-CL-06 Logs, métricas y alarmas | CloudWatch Logs `/ecs/ecoraee`, 4 alarmas, tema SNS, tablero `EcoRAEE` | CP-13 | `evidence/nube/CP-13_monitoreo.txt` | ✅ |
+| RF-CL-07 CI/CD, contenedores, costos, escalabilidad | CodeBuild → ECR/S3 → ECS (`buildspec.yml`), escalado de trazabilidad 1–3, costos en `infrastructure/README.md` | 3 despliegues sin cortes | `evidence/nube/CP-12_iac.md` | ✅ |
 
 > La arquitectura de despliegue definida por el equipo (diagrama AWS corregido) se incorporará en
 > `infrastructure/` junto con las plantillas.
@@ -84,7 +84,7 @@ está en [`plan_pruebas.md`](plan_pruebas.md) y el índice de archivos en
 | RF-INT-01 Autenticación y roles | `backend/app/routers/auth.py`, `deps.py`, `security.py` (JWT, bcrypt) | CP-01 | `evidence/integracion/pytest_api.txt` | ✅ |
 | RF-INT-02 Registro de dispositivos, lotes, evidencias, evaluaciones, movimientos y destinos | routers `dispositivos`, `evidencias`, `transferencias`, `solicitudes`; `frontend/src/App.jsx`, `Extras.jsx`, `Solicitudes.jsx` | CP-02, CP-05 | `pytest_api.txt`, `evidence/capturas/RF-INT-02_dispositivos.png`, `CP-05_transferencias.png` | ✅ |
 | RF-INT-03 Trazabilidad consultable | `GET /dispositivos/{id}/trazabilidad`, `v_trazabilidad_dispositivo` | CP-14 | `evidence/capturas/CP-14_trazabilidad_ciclo_completo.png`, `pytest_api.txt` | ✅ |
-| RF-INT-04 Flujo con datos de la base | `backend/app/routers/red.py` + `math/flujo_maximo.py` | CP-09 | `pytest_api.txt`, `evidence/capturas/CP-07_CP-08_CP-09_red_flujo_corte_minimo.png` | 🟡 falta RDS |
+| RF-INT-04 Flujo con datos de la base | `backend/app/routers/red.py` + `math/flujo_maximo.py` | CP-09 | `pytest_api.txt`, `evidence/nube/pruebas_api_nube.txt` (contra RDS), `evidence/capturas/CP-07_CP-08_CP-09_red_flujo_corte_minimo.png` | ✅ |
 | RF-INT-05 Indicadores | `routers/indicadores.py`, `frontend/src/Indicadores.jsx`, página pública | `test_indicadores.py`, `test_publico.py` | `evidence/capturas/RF-INT-05_indicadores.png`, `RF-INT-05_pagina_publica.png` | ✅ |
 | RF-INT-06 Repositorio, scripts y evidencias reproducibles | `README.md`, `CLAUDE.md`, `database/`, `evidence/README.md` | ejecución desde cero (`docker compose down -v && up -d`) | `evidence/base_datos/01_verificacion.txt` | ✅ |
 
@@ -92,15 +92,15 @@ está en [`plan_pruebas.md`](plan_pruebas.md) y el índice de archivos en
 
 | Requisito | Componente | Prueba | Evidencia | Estado |
 |---|---|---|---|:-:|
-| RNF-01 Rendimiento (p95 < 500 ms, 0 % errores) | `backend/scripts/medir_rendimiento.py` | 50 peticiones secuenciales + 10 clientes concurrentes | `evidence/integracion/RNF-01_rendimiento_api.md` (local; repetir en AWS) | 🟡 |
+| RNF-01 Rendimiento (p95 < 500 ms, 0 % errores) | `backend/scripts/medir_rendimiento.py` | 50 peticiones secuenciales + 10 clientes concurrentes | `evidence/integracion/RNF-01_rendimiento_api.md` (local), `evidence/nube/RNF-01_rendimiento_aws.md` (AWS: servidor p95 ≤ 26 ms, auth 377 ms; 10 inicios de sesión simultáneos p95 4 s) | 🟡 |
 | RNF-02 Disponibilidad | respaldo y simulacro local; Multi-AZ y autoescalado en `infrastructure/` | respaldo y recuperación | `evidence/base_datos/respaldo_y_recuperacion.txt` | 🟡 |
 | RNF-03 Seguridad | JWT + bcrypt, `require_roles`, validación de archivos, CORS; red y cifrado en AWS | CP-01, `test_evidencias.py` | `pytest_api.txt` | 🟡 red y TLS tras AWS |
 | RNF-04 Integridad | restricciones, triggers, transacciones, auditoría | CP-04, CP-05 | `evidence/base_datos/05_acid.txt`, `02_reglas.txt` | ✅ |
 | RNF-05 Escalabilidad | catálogos para centros y categorías; índices; diseño TO-BE | CP-06; escenario ampliado | `docs/arquitectura_empresarial/03_to_be.md`, `CP-06_comparacion_planes.txt` | 🟡 |
 | RNF-06 Mantenibilidad | estructura modular, `.env` externo, scripts versionados, convenciones en `CLAUDE.md` | revisión | `README.md` | ✅ |
 | RNF-07 Usabilidad y acceso | landing, sistema responsivo, mensajes con código de regla | CP-15 | `evidence/capturas/CP-15_*.png` | 🟡 |
-| RNF-08 Costos | presupuesto, etiquetas y estimación en `infrastructure/` | revisión | — | ⏳ |
-| RNF-09 Reproducibilidad | `database/init/` (base desde cero); plantillas en `infrastructure/` | CP-12 | `docs/base_datos/modelo_datos.md` §5 | 🟡 BD ✅, nube ⏳ |
+| RNF-08 Costos | etiqueta `Proyecto=EcoRAEE`, estimación diaria y apagado en `infrastructure/README.md` (falta un presupuesto de AWS Budgets) | revisión | `infrastructure/README.md` §Costos | 🟡 |
+| RNF-09 Reproducibilidad | `database/init/` (base desde cero); plantillas en `infrastructure/` | CP-12 | `docs/base_datos/modelo_datos.md` §5, `evidence/nube/CP-12_iac.md` | ✅ |
 | RNF-10 Ética y datos | datos sintéticos, `/publico/resumen` solo agregados, propósito de evidencias por rol | `test_publico.py`, `test_proposito_segun_rol` | `innovation/03_etica_y_riesgos.md`, `pytest_api.txt` | ✅ |
 
 ## Resumen de cobertura
@@ -108,13 +108,13 @@ está en [`plan_pruebas.md`](plan_pruebas.md) y el índice de archivos en
 | Bloque | Requisitos | ✅ | 🟡 | ⏳ |
 |---|---:|---:|---:|---:|
 | Matemáticas | 5 | 5 | 0 | 0 |
-| Nube | 7 | 0 | 1 | 6 |
+| Nube | 7 | 7 | 0 | 0 |
 | Bases de datos | 7 | 7 | 0 | 0 |
 | Innovación | 5 | 0 | 5 | 0 |
 | Arquitectura empresarial | 6 | 0 | 6 | 0 |
-| Integración | 6 | 5 | 1 | 0 |
-| No funcionales | 10 | 3 | 6 | 1 |
-| **Total** | **46** | **20** | **19** | **7** |
+| Integración | 6 | 6 | 0 | 0 |
+| No funcionales | 10 | 4 | 6 | 0 |
+| **Total** | **46** | **29** | **17** | **0** |
 
 Los 🟡 de Innovación y Arquitectura Empresarial son borradores completos que el equipo debe
-revisar y hacer suyos. Lo que queda ⏳ depende del despliegue en AWS.
+revisar y hacer suyos. Ya no queda nada ⏳: el despliegue en AWS se hizo el 2026-12-14.

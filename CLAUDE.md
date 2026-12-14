@@ -14,6 +14,7 @@ comentarios, los nombres y los commits van **en español**.
 | `database/optimizacion/` | `comparacion_planes.sql`: medición antes/después de índices con volumen sintético en transacción revertida (CP-06). |
 | `database/tests/` | Pruebas SQL (`01_verificacion.sql`; `02_reglas`, `03_vistas_indices`, `04_solicitudes`, `05_acid` en transacción revertida) y `05_concurrencia.sh` (dos sesiones en paralelo). |
 | `database/respaldo/` | `respaldo_y_recuperacion.sh`: `pg_dump` + simulacro de falla y recuperación en una base aparte. Salida en `salida/` (ignorada). |
+| `infrastructure/` | AWS: `base.yml` (NAT, ECR, Secrets Manager, RDS Multi-AZ, CodeBuild) y `app.yml` (ECS Fargate con `Fn::ForEach`, ALB por rutas como gateway, Cloud Map, CloudFront + S3 con OAC, alarmas). `buildspec.yml` (CI/CD), `db-init/` (carga `database/init/` en RDS). Una ruta nueva de la API también va como regla del ALB en `app.yml`. Guía y costos en su `README.md`. |
 | `docs/` | `base_datos/` (modelo EER y relacional, diccionario, normalización e índices, pruebas ACID), `matematicas/` (formalización y red). |
 | `evidence/` | Salidas de las pruebas y capturas, por asignatura. |
 | `backend/servicios/` | Puntos de entrada de los microservicios (`auth`, `trazabilidad`, `evidencias`, `red`, `indicadores`): cada uno arma su app con los routers de su dominio. Arquitectura en `docs/arquitectura_microservicios.md`. |
@@ -80,7 +81,7 @@ no la reinician: no asumas conteos exactos, compara totales entre endpoints o us
 - Scripts SQL nuevos: archivo nuevo `database/init/10_...sql` en adelante, repetible
   (`CREATE OR REPLACE`, `DROP TRIGGER IF EXISTS`, ...). No modificar `01`–`09`.
 - No cambiar rutas ni formas de respuesta existentes; solo agregar. Un router nuevo se registra en `app/main.py`, en el
-  servicio que le corresponda (`backend/servicios/`) y en `gateway/nginx.conf`.
+  servicio que le corresponda (`backend/servicios/`), en `gateway/nginx.conf` y como regla del ALB en `infrastructure/app.yml`.
 - Dependencias de ejecución en `backend/requirements-servicio.txt` (las instala la imagen); `requirements.txt` agrega las de pruebas.
 - Sin dependencias nuevas salvo necesidad real. Solo datos sintéticos (`@demo.local`, organizaciones "(demo)").
 - Nunca tocar `.env`, claves ni credenciales. En AWS, S3 se usa con el rol IAM de la instancia.

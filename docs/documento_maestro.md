@@ -7,9 +7,9 @@ exacto donde está cada entregable y cómo demostrarlo.
 > Este documento resume y conecta todo lo demás. El detalle técnico vive en los documentos que se
 > enlazan en cada sección; si algo cambia, se actualiza aquí el resumen y allá el detalle.
 
-**Estado al 2026-12-10:** sistema completo y probado en local, desplegado como microservicios en
-Docker. Pendiente: el despliegue en AWS (materia de Nube) y la revisión final del equipo de los
-borradores de Innovación y Arquitectura Empresarial.
+**Estado al 2026-12-14:** sistema completo, probado en local y **desplegado en AWS** como
+microservicios en ECS Fargate (<https://d18beayjd8blua.cloudfront.net>). Pendiente: la revisión final
+del equipo de los borradores de Innovación y Arquitectura Empresarial.
 
 ## Índice
 
@@ -145,7 +145,7 @@ ecoraee-cloud/
 ├── docs/                  Documentación por materia (este documento incluido)
 ├── innovation/            Análisis social, ético y ambiental; pitch en inglés
 ├── evidence/              Salidas de pruebas y capturas, por materia
-└── infrastructure/        Plantillas de AWS (pendiente)
+└── infrastructure/        Despliegue en AWS: CloudFormation, CodeBuild y carga de la base
 ```
 
 ### 2.1 Qué hace cada carpeta
@@ -172,7 +172,7 @@ ecoraee-cloud/
 | Matemática | Python estándar | El algoritmo está programado a mano, sin librerías de grafos |
 | Contenedores | Docker, Docker Compose, nginx | Microservicios y despliegue reproducible |
 | Pruebas | pytest, httpx, moto (S3 simulado), scripts SQL | Pruebas automáticas que se pueden repetir |
-| Nube | AWS (S3, RDS, cómputo, IAM, CloudWatch) | Pendiente de despliegue |
+| Nube | AWS: ECS Fargate, ECR, ALB, CloudFront, RDS PostgreSQL Multi-AZ, S3, Cloud Map, IAM, Secrets Manager, CloudWatch, CloudFormation, CodeBuild | Microservicios administrados, sin servidores que mantener; todo como código |
 
 ---
 
@@ -239,8 +239,8 @@ Ejemplo: un técnico abre una evidencia de un equipo.
   decide es el backend.
 - Archivos validados por su **contenido real** (no por la extensión) y con límite de 5 MB.
 - La página pública solo muestra **agregados**, nunca datos de personas o equipos.
-- Secretos en `.env`, fuera del repositorio; en AWS, S3 se usa con el **rol IAM** de la instancia,
-  sin llaves en el código.
+- Secretos en `.env`, fuera del repositorio; en AWS los genera y guarda **Secrets Manager** y las
+  tareas usan **roles IAM** (S3 sin llaves en el código, probado en CP-11).
 - Cada cambio importante queda en la tabla `auditoria` (quién, cuándo, qué).
 
 ---
@@ -371,15 +371,36 @@ código.
 | Configuración externa | Todo por variables de entorno; la imagen no contiene secretos | `.env.example`, `.dockerignore` |
 | Almacenamiento de objetos | Evidencias en S3 con URL firmada y rol IAM (probado con S3 simulado) | `backend/app/storage.py`, `test_almacenamiento_s3_con_moto` |
 
-**Lo que falta (despliegue en AWS):** frontend en S3, API en EC2 o ECS, VPC con subredes públicas y
-privadas, IAM de mínimo privilegio, plantillas de CloudFormation, CloudWatch y estimación de costos
-(RF-CL-01 a RF-CL-07, casos CP-10 a CP-13). La arquitectura objetivo original (ADR-10) usa EC2 con
-Auto Scaling detrás de un balanceador y RDS Multi-AZ. Con los microservicios, la opción natural es
-**ECS Fargate con ECR** y un balanceador que reparta por ruta, como en la actividad de microservicios
-de clase. Esa decisión queda pendiente para el equipo.
+**Despliegue en AWS (2026-12-14):** el equipo eligió **ECS Fargate** (en lugar de las EC2 con Auto
+Scaling del ADR-10 original) porque cada microservicio corre como su propio servicio, igual que en la
+actividad de clase, y **RDS Multi-AZ** como en el diagrama. Todo en `infrastructure/`:
 
-**Estado:** contenedores y microservicios listos y probados; 6 de 7 requisitos de AWS pendientes del
-despliegue y 1 parcial (IAM probado en local).
+```mermaid
+flowchart LR
+    U[Navegador] -->|HTTPS| CF[CloudFront]
+    CF -->|"/"| S3F[(S3 frontend<br/>privado, OAC)]
+    CF -->|"/api/*"| ALB[ALB por rutas]
+    ALB --> A[auth] & T[trazabilidad] & E[evidencias] & R[red] & I[indicadores]
+    E -->|Cloud Map| T
+    A & T & E & R & I --> DB[(RDS PostgreSQL<br/>Multi-AZ)]
+    E -->|rol IAM| S3E[(S3 evidencias)]
+```
+
+| Tema visto en clase | Cómo quedó en AWS | Prueba |
+|---|---|---|
+| Red (VPC) | 2 zonas, subredes públicas (ALB, NAT) y privadas (servicios, RDS); SG-ALB → SG-App → SG-RDS | CP-10: RDS no es alcanzable desde internet |
+| Contenedores y registro | Imagen única de la API en **ECR** con escaneo de vulnerabilidades (30 → 7 tras aplicar parches) | `evidence/nube/CP-12_iac.md` |
+| Microservicios | 5 servicios **ECS Fargate**; el **ALB** hace de API Gateway (12 reglas por ruta, `/salud/<servicio>`); **Cloud Map** para que evidencias encuentre a trazabilidad | `pruebas_api_nube.txt`: 39 aprobadas |
+| Base de datos administrada | **RDS PostgreSQL 16 Multi-AZ**, cifrada, privada, con respaldo; cargada con los mismos scripts de `database/init/` | CP-09 contra RDS |
+| Almacenamiento | Frontend en **S3 privado** servido por **CloudFront** (HTTPS); evidencias en S3 con URL prefirmada | captura del visor desde S3 |
+| Seguridad (IAM) | Roles por tarea con mínimo privilegio; secretos en **Secrets Manager**; ninguna llave en el código | CP-11: 7 acciones denegadas |
+| IaC | 2 pilas de **CloudFormation** (66 recursos) | CP-12 |
+| CI/CD | **CodeBuild** → ECR/S3 → ECS; 3 versiones desplegadas sin cortar el servicio (195 de 195 peticiones correctas) | CP-12 |
+| Escalabilidad | Escalado automático de trazabilidad (1–3 tareas por CPU); auth con 1 vCPU tras medir que bcrypt saturaba 0,25 vCPU | RNF-01 en AWS |
+| Monitoreo | CloudWatch Logs, 4 alarmas, tema SNS y tablero; probado con una caída inyectada | CP-13 |
+| Costos | ~USD 5,40 al día prendido; cómo pausarlo o apagarlo en `infrastructure/README.md` | — |
+
+**Estado:** 7 de 7 requisitos cumplidos con evidencia (`evidence/nube/`).
 
 ### 5.4 Innovación en la Sociedad
 
@@ -493,16 +514,17 @@ flowchart LR
 | CP-05 | Transacción atómica (transferencia) | ✅ |
 | CP-06 | Optimización SQL antes/después | ✅ |
 | CP-07 / CP-08 | Flujo máximo y corte mínimo | ✅ |
-| CP-09 | Algoritmo con datos de la base | ✅ local · falta RDS |
-| CP-10 a CP-13 | Conectividad, IAM, IaC y monitoreo en la nube | ⏳ AWS |
+| CP-09 | Algoritmo con datos de la base | ✅ local y RDS |
+| CP-10 a CP-13 | Conectividad, IAM, IaC y monitoreo en la nube | ✅ AWS |
 | CP-14 | Trazabilidad de punta a punta | ✅ |
 | CP-15 | Usabilidad e inclusión | 🟡 perfiles simulados |
 
 Detalle de cada caso en [`plan_pruebas.md`](plan_pruebas.md); índice de archivos en
 [`../evidence/README.md`](../evidence/README.md).
 
-**Cobertura de requisitos (46 en total):** 20 cumplidos con evidencia, 19 parciales (borradores de
-Innovación y AE y no funcionales que se completan en AWS) y 7 pendientes del despliegue.
+**Cobertura de requisitos (46 en total):** 29 cumplidos con evidencia, 17 parciales (borradores de
+Innovación y AE que el equipo debe revisar, y no funcionales como usabilidad con usuarios reales o el
+inicio de sesión concurrente) y ninguno pendiente.
 
 ---
 
@@ -521,12 +543,15 @@ cd backend && DEMO_PASSWORD='ecoraee123' python -m scripts.set_demo_passwords
 - API: <http://localhost:8000> · documentación por servicio en `/docs/<servicio>`
   (por ejemplo `/docs/trazabilidad`) · salud en `/salud/<servicio>`.
 - Apagar sin borrar datos: `docker compose down` (con `-v` se borran los datos).
+- **En AWS:** <https://d18beayjd8blua.cloudfront.net> (mismos usuarios demo). Cómo levantarlo,
+  pausarlo o apagarlo para no gastar: [`../infrastructure/README.md`](../infrastructure/README.md).
 
 ### 8.2 Repetir las pruebas
 
 ```bash
 cd backend && DEMO_PASSWORD='ecoraee123' pytest -q                                   # API en proceso
 cd backend && API_URL=http://localhost:8000 DEMO_PASSWORD='ecoraee123' pytest -q     # por el gateway
+cd backend && API_URL=https://d18beayjd8blua.cloudfront.net/api DEMO_PASSWORD='ecoraee123' pytest -q   # contra AWS
 cd math && ../backend/venv/bin/pytest -q                                              # algoritmo
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U ecoraee_admin -d ecoraee < database/tests/02_reglas.sql
 bash database/tests/05_concurrencia.sh
@@ -550,6 +575,8 @@ bash database/respaldo/respaldo_y_recuperacion.sh
    botella.
 8. **Microservicios:** `docker compose ps`, `/salud/<servicio>`, escalar `trazabilidad` a 3 y apagar
    un servicio para mostrar el aislamiento de fallos.
+9. **Nube:** abrir la URL de CloudFront, mostrar en la consola de AWS el clúster ECS con sus 5
+   servicios, el tablero `EcoRAEE` de CloudWatch y las pilas de CloudFormation.
 
 ---
 
@@ -559,12 +586,12 @@ bash database/respaldo/respaldo_y_recuperacion.sh
 |---|:-:|---|
 | Matemática Discreta | ✅ | — |
 | Bases de Datos | ✅ | — (entrega SQL Server: nombre del grupo y observaciones de Canvas) |
-| Nube | 🟡 | Despliegue en AWS: elegir EC2 o ECS Fargate, IaC, IAM, CloudWatch, costos, evidencias CP-10..13 |
+| Nube | ✅ | Desplegado en AWS con evidencias CP-10..13; apagarlo después de la defensa para no gastar |
 | Innovación | 🟡 | Revisión del equipo e integración con su diagnóstico de campo |
-| Arquitectura Empresarial | 🟡 | Revisión del equipo; vista tecnológica final tras AWS |
+| Arquitectura Empresarial | 🟡 | Revisión del equipo; actualizar la vista tecnológica y el ADR-10 con ECS Fargate |
 | Integración | ✅ | Memoria técnica: organización del equipo y conclusiones finales |
 
-**Trabajo futuro priorizado:** despliegue en AWS; RN-10 de borrado certificado; vista y confirmación
+**Trabajo futuro priorizado:** escalado automático de `auth` y presupuesto en AWS Budgets; RN-10 de borrado certificado; vista y confirmación
 de recepción para beneficiarias; prueba con usuarios reales; capacidades reales de la red.
 
 ---
@@ -589,6 +616,12 @@ de recepción para beneficiarias; prueba con usuarios reales; capacidades reales
 | JWT | Token firmado que identifica al usuario en cada petición |
 | Microservicio | Servicio pequeño e independiente que atiende un área del negocio |
 | API Gateway | Punto único de entrada que reparte las peticiones a cada servicio |
+| ECS Fargate | Servicio de AWS que corre contenedores sin administrar servidores |
+| ALB | Balanceador de carga de AWS; aquí reparte cada ruta de la API a su microservicio |
+| CloudFront | Red de distribución de AWS: un solo dominio HTTPS para el frontend y la API |
+| RDS Multi-AZ | Base de datos administrada con una copia en espera en otra zona de disponibilidad |
+| CloudFormation | Infraestructura como código: plantillas que crean los recursos de AWS |
+| CI/CD | Construir y desplegar automáticamente cada versión (aquí con CodeBuild) |
 | TOGAF / ADM | Marco de arquitectura empresarial y su método por fases |
 | AS-IS / TO-BE | Situación actual / situación objetivo |
 | ADR | Registro de una decisión de arquitectura con alternativas y justificación |

@@ -6,6 +6,10 @@ ecosistema de economía circular. Proyecto Integrador de quinto semestre (UIDE).
 **Empieza por el [documento maestro](docs/documento_maestro.md):** qué es el sistema, cómo está
 organizado y qué se cubrió en cada materia.
 
+**En AWS:** <https://d18beayjd8blua.cloudfront.net> (ECS Fargate + RDS Multi-AZ + CloudFront). Cómo se
+despliega, cuánto cuesta y cómo apagarlo: [`infrastructure/README.md`](infrastructure/README.md);
+evidencias en [`evidence/nube/`](evidence/nube/README.md).
+
 ## Estructura
 
 | Carpeta           | Contenido                                                   |
@@ -16,7 +20,7 @@ organizado y qué se cubrió en cada materia.
 | `gateway/`        | API Gateway nginx que reparte las rutas a los microservicios |
 | `database/`       | Scripts SQL (`init/`) y pruebas (`tests/`)                  |
 | `math/`           | Modelo de red, dataset, algoritmo de flujo máximo           |
-| `infrastructure/` | CloudFormation y guía de despliegue                         |
+| `infrastructure/` | CloudFormation (base y app), CodeBuild, carga de la base    |
 | `innovation/`     | Análisis social, indicadores, escenario futuro, pitch       |
 | `evidence/`       | Capturas, logs y métricas organizados por entrega           |
 

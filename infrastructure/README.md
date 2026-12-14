@@ -4,6 +4,10 @@ Infraestructura como código (CloudFormation) para correr los cinco microservici
 **Amazon ECS Fargate**, con **RDS PostgreSQL Multi-AZ**, un **ALB** que reparte por ruta (hace de
 API Gateway) y **CloudFront** como única puerta HTTPS. Región: `us-east-1`.
 
+**Desplegado el 2026-12-14:** <https://d18beayjd8blua.cloudfront.net> (frontend) y
+`https://d18beayjd8blua.cloudfront.net/api` (API). Pruebas y resultados en
+[`evidence/nube/`](../evidence/nube/README.md).
+
 ```mermaid
 flowchart LR
     U[Navegador] -->|HTTPS| CF[CloudFront]
@@ -27,7 +31,7 @@ flowchart LR
 | Archivo | Qué crea |
 |---|---|
 | `base.yml` (pila `ecoraee-base`) | NAT Gateway y rutas de salida de las subredes privadas, repositorios ECR (`ecoraee-api`, `ecoraee-db-init`), secretos en Secrets Manager (`ecoraee/base-datos`, `ecoraee/jwt`), RDS PostgreSQL 16 Multi-AZ cifrado y privado, proyecto CodeBuild `ecoraee-construccion` |
-| `app.yml` (pila `ecoraee-app`) | Clúster ECS `ecoraee`, 5 servicios Fargate (uno por microservicio, mismo bloque con `Fn::ForEach`), Cloud Map `ecoraee.local`, ALB con reglas por ruta y `/salud/<servicio>`, escalado automático de trazabilidad (1–3 tareas, CPU 60 %), CloudFront + OAC + función que quita `/api`, política del bucket del frontend, alarmas, tema SNS y tablero `EcoRAEE` |
+| `app.yml` (pila `ecoraee-app`) | Clúster ECS `ecoraee`, 5 servicios Fargate (uno por microservicio, mismo bloque con `Fn::ForEach`), Cloud Map `ecoraee.local`, ALB con reglas por ruta y `/salud/<servicio>`, escalado automático de trazabilidad (1–3 tareas, CPU 60 %), auth con 1 vCPU (bcrypt), CloudFront + OAC + función que quita `/api`, política del bucket del frontend, 4 alarmas (incluida `ecoraee-alb-sin-destinos`), tema SNS y tablero `EcoRAEE` |
 | `buildspec.yml` | CI/CD: construye la imagen de la API y la de carga de la base, las sube a ECR, compila el frontend con `VITE_API_URL=/api`, lo publica en S3 e invalida CloudFront |
 | `db-init/` | Imagen de una sola ejecución que carga `database/init/*.sql` en RDS (no repite si ya hay esquema) |
 

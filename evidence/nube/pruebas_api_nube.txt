@@ -1,0 +1,51 @@
+============================= test session starts ==============================
+configfile: pytest.ini
+testpaths: tests
+collecting ... collected 41 items
+
+tests/test_api.py::test_login_correcto_e_incorrecto PASSED               [  2%]
+tests/test_api.py::test_sin_token_es_401 PASSED                          [  4%]
+tests/test_api.py::test_cp01_acceso_por_rol PASSED                       [  7%]
+tests/test_api.py::test_cp02_registro_y_duplicado PASSED                 [  9%]
+tests/test_api.py::test_peso_invalido_es_422 PASSED                      [ 12%]
+tests/test_api.py::test_ciclo_completo_hasta_asignado PASSED             [ 14%]
+tests/test_api.py::test_cp03_transicion_invalida PASSED                  [ 17%]
+tests/test_api.py::test_no_se_puede_evaluar_antes_de_recibir PASSED      [ 19%]
+tests/test_api.py::test_rn04_no_recuperable_no_se_asigna PASSED          [ 21%]
+tests/test_api.py::test_cierre_no_se_hace_desde_el_endpoint_generico PASSED [ 24%]
+tests/test_api.py::test_recepcion_dos_veces_es_conflicto PASSED          [ 26%]
+tests/test_api.py::test_recepcion_exige_centro_de_acopio PASSED          [ 29%]
+tests/test_api.py::test_generador_solo_ve_lo_suyo PASSED                 [ 31%]
+tests/test_api.py::test_indicadores_resumen PASSED                       [ 34%]
+tests/test_api.py::test_flujo_maximo_por_escenario PASSED                [ 36%]
+tests/test_concurrencia.py::test_registro_bloqueado_es_409_y_se_puede_reintentar SKIPPED [ 39%]
+tests/test_evidencias.py::test_subir_ver_y_eliminar_evidencia_local PASSED [ 41%]
+tests/test_evidencias.py::test_rechaza_archivo_falso_y_tipo_no_permitido PASSED [ 43%]
+tests/test_evidencias.py::test_limite_de_tamano SKIPPED (cambia la c...) [ 46%]
+tests/test_evidencias.py::test_proposito_segun_rol PASSED                [ 48%]
+tests/test_evidencias.py::test_generador_no_ve_evidencias_de_otra_organizacion PASSED [ 51%]
+tests/test_evidencias.py::test_actualizar_y_eliminar_dispositivo PASSED  [ 53%]
+tests/test_evidencias.py::test_no_se_edita_ni_elimina_tras_la_recoleccion PASSED [ 56%]
+tests/test_evidencias.py::test_no_se_elimina_equipo_con_evidencias PASSED [ 58%]
+tests/test_evidencias.py::test_transferencia_atomica_con_evidencia PASSED [ 60%]
+tests/test_evidencias.py::test_transferencia_rechaza_origen_incorrecto_y_exceso_de_capacidad PASSED [ 63%]
+tests/test_evidencias.py::test_cierre_de_trazabilidad PASSED             [ 65%]
+tests/test_evidencias.py::test_almacenamiento_s3_con_moto PASSED         [ 68%]
+tests/test_evidencias.py::test_actas_de_una_transferencia PASSED         [ 70%]
+tests/test_indicadores.py::test_permisos_por_rol PASSED                  [ 73%]
+tests/test_indicadores.py::test_estructura_de_la_respuesta PASSED        [ 75%]
+tests/test_indicadores.py::test_totales_por_categoria_suman_el_total PASSED [ 78%]
+tests/test_indicadores.py::test_capacidad_utilizada_nunca_es_negativa PASSED [ 80%]
+tests/test_indicadores.py::test_red_usa_el_ultimo_calculo_y_marca_el_corte PASSED [ 82%]
+tests/test_publico.py::test_es_publico_y_solo_agregados PASSED           [ 85%]
+tests/test_publico.py::test_totales_coinciden_con_indicadores PASSED     [ 87%]
+tests/test_publico.py::test_tasas_y_red PASSED                           [ 90%]
+tests/test_solicitudes.py::test_crear_listar_y_permisos PASSED           [ 92%]
+tests/test_solicitudes.py::test_reglas_rn09_al_crear PASSED              [ 95%]
+tests/test_solicitudes.py::test_programar_recibir_y_estados_finales PASSED [ 97%]
+tests/test_solicitudes.py::test_cancelar_libera_el_lote PASSED           [100%]
+
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_concurrencia.py:20: la base no es accesible directamente desde aquí (p. ej. RDS privado en AWS)
+SKIPPED [1] tests/test_evidencias.py:52: cambia la configuración en el proceso de la app
+======================== 39 passed, 2 skipped in 46.34s ========================

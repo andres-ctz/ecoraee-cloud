@@ -282,7 +282,8 @@ Detalle de cada caso en [`plan_pruebas.md`](plan_pruebas.md); archivos en
 - **6/6** pruebas del algoritmo de flujo máximo.
 - **Todas** las comprobaciones SQL: reglas RN-02..RN-09, vistas e índices, ACID, concurrencia
   (bloqueo de fila, `lock_timeout`, interbloqueo) y respaldo con recuperación.
-- CP-01..CP-08 y CP-14 aprobados; CP-09 y CP-15 parciales; CP-10..CP-13 pendientes de AWS.
+- CP-01..CP-14 aprobados (CP-09..CP-13 en AWS el 2026-12-14); CP-15 parcial.
+- En AWS: 39 pruebas de la API aprobadas contra la nube y 2 omitidas con motivo (`evidence/nube/`).
 
 ### 10.2 Métricas mínimas
 
@@ -337,8 +338,9 @@ eso el porcentaje de cierre es bajo. Sobre los datos demo originales hay 9 equip
 
 ### 10.5 Limitaciones
 
-- Lo cloud (CP-10..CP-13, costos, CP-09 contra RDS) depende del despliegue.
-- Las mediciones de rendimiento son locales, en un solo equipo.
+- En la nube, la red base (VPC, subredes, security groups) se creó a mano y las plantillas la reutilizan;
+  falta un presupuesto en AWS Budgets y el inicio de sesión concurrente supera el objetivo (p95 4 s con 10).
+- Las mediciones de rendimiento se hicieron en local y desde un solo equipo contra AWS (la red pesa ~300 ms).
 - CP-15 se hizo con perfiles simulados; falta una sesión con usuarios reales.
 - La red tiene capacidades sintéticas; los resultados muestran el método, no una red real.
 - Innovación y AE se construyeron desde el sistema; falta integrar el diagnóstico de campo del
