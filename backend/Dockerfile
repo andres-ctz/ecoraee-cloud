@@ -7,6 +7,9 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /srv/backend
 
+# Parches de seguridad del sistema base (openssl, glibc, ...): el escaneo de ECR los detecta
+RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
+
 COPY backend/requirements-servicio.txt .
 RUN pip install --no-cache-dir -r requirements-servicio.txt
 
