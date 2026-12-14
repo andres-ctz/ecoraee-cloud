@@ -1,0 +1,4 @@
+# Contexto de la imagen db-init: solo los scripts SQL y el script de carga
+*
+!database/init/*.sql
+!infrastructure/db-init/inicializar.sh
