@@ -551,6 +551,26 @@ Resources:
       TreatMissingData: notBreaching
       AlarmActions: [!Ref TemaAlertas]
 
+  # Cuando un servicio se queda sin tareas, el ALB responde 503 por su cuenta (HTTPCode_ELB_5XX).
+  # Es la señal más fiable de una caída: HealthyHostCount deja de publicarse si el grupo queda vacío
+  # (comprobado en la prueba CP-13), así que la alarma de abajo solo cubre tareas que existen pero fallan.
+  AlarmaBalanceadorSinDestinos:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: ecoraee-alb-sin-destinos
+      AlarmDescription: El ALB respondió más de 5 errores 5xx propios en 1 minuto (un servicio sin tareas sanas)
+      Namespace: AWS/ApplicationELB
+      MetricName: HTTPCode_ELB_5XX_Count
+      Dimensions: [{ Name: LoadBalancer, Value: !GetAtt Balanceador.LoadBalancerFullName }]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref TemaAlertas]
+      OKActions: [!Ref TemaAlertas]
+
   AlarmaTrazabilidadSinTareas:
     Type: AWS::CloudWatch::Alarm
     Properties:
