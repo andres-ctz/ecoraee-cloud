@@ -63,10 +63,12 @@ endpoint de S3 (gateway), security groups `SG-ALB` → `SG-App` → `SG-RDS`, y 
      --template-url https://ecoraee-artefactos-322126340195.s3.us-east-1.amazonaws.com/plantillas/base.yml
    ```
 3. Construir imágenes y frontend: `aws codebuild start-build --project-name ecoraee-construccion`
-4. Pila de la aplicación:
+4. Pila de la aplicación. Antes, borrar la política pública antigua del bucket del frontend
+   (CloudFormation no sobrescribe una política existente; la nueva solo deja leer a CloudFront):
+   `aws s3api delete-bucket-policy --bucket ecoraee-frontend-322126340195`
    ```bash
    aws cloudformation create-stack --stack-name ecoraee-app --capabilities CAPABILITY_NAMED_IAM CAPABILITY_AUTO_EXPAND \
-     --template-url https://ecoraee-artefactos-322126340195.s3.us-east-1.amazonaws.com/plantillas/app.yml
+     --disable-rollback --template-url https://ecoraee-artefactos-322126340195.s3.us-east-1.amazonaws.com/plantillas/app.yml
    ```
 5. Cargar la base (una sola vez) y fijar la contraseña de los usuarios demo: tarea `ecoraee-db-init`
    y luego la tarea `ecoraee-trazabilidad` con el comando `python -m scripts.set_demo_passwords`
