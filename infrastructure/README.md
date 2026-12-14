@@ -84,12 +84,12 @@ solo a la versión anterior (circuit breaker con rollback).
 
 | Recurso | USD/día |
 |---|---|
-| 5 tareas Fargate (0,25 vCPU, 0,5 GB) | ~1,50 |
+| 5 tareas Fargate (auth 1 vCPU / 2 GB; las otras 4 de 0,25 vCPU / 0,5 GB) | ~2,40 |
 | RDS db.t4g.micro Multi-AZ + 20 GB gp3 | ~0,85 |
 | NAT Gateway (1) + IP | ~1,20 |
 | ALB + 2 IP públicas | ~0,80 |
 | CloudFront, S3, ECR, Secrets Manager, CloudWatch, CodeBuild | ~0,20 |
-| **Total** | **~4,50** |
+| **Total** | **~5,40** |
 
 ## Apagar y volver a prender
 
