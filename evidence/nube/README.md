@@ -12,6 +12,7 @@ demo documentada en el README. Detalle de la arquitectura y de cómo levantarla 
 | CP-12 IaC (RF-CL-05, RNF-09) | ✅ 2 pilas de CloudFormation (66 recursos), base cargada desde `database/init/`, 3 ciclos de CI/CD | `CP-12_iac.md` |
 | CP-13 Monitoreo (RF-CL-06) | ✅ Caída inyectada: log 503 en CloudWatch Logs, métrica 5xx, alarmas OK → ALARM → OK; se encontró y corrigió una alarma que no saltaba | `CP-13_monitoreo.txt` |
 | RF-CL-07 CI/CD, contenedores, escalabilidad, costos | ✅ CodeBuild → ECR/S3 → ECS sin cortes; escalado automático de trazabilidad (1–3); costos estimados | `CP-12_iac.md`, `infrastructure/README.md` §Costos |
+| Microservicios independientes | ✅ Un Dockerfile, un repositorio de ECR y una versión por servicio; se actualizó solo `red` sin tocar los otros cuatro | `microservicios_independientes.md` |
 | Pruebas de la API contra la nube | ✅ 39 aprobadas, 2 omitidas con motivo (necesitan acceso directo a la base o cambiar la configuración del proceso) | `pruebas_api_nube.txt` |
 | RNF-01 Rendimiento en AWS | 🟡 Servidor p95 ≤ 26 ms (auth 377 ms); desde el cliente pesa la red (~300 ms); 10 inicios de sesión simultáneos p95 4,0 s | `RNF-01_rendimiento_aws.md` |
 | CP-09 Integración matemática contra RDS | ✅ `test_flujo_maximo_por_escenario` y `test_red_usa_el_ultimo_calculo_y_marca_el_corte` aprobados contra la API en AWS (RDS) | `pruebas_api_nube.txt` |
