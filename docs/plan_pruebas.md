@@ -23,11 +23,11 @@ demo, por eso los conteos crecen entre ejecuciones.
 | CP-06 | Optimización SQL | ✅ | `evidence/base_datos/CP-06_comparacion_planes.txt` |
 | CP-07 | Flujo máximo | ✅ | `evidence/integracion/pytest_flujo_maximo.txt` |
 | CP-08 | Corte mínimo | ✅ | `pytest_flujo_maximo.txt`, `evidence/base_datos/03_vistas_indices.txt` |
-| CP-09 | Integración matemática | 🟡 | `pytest_api.txt`, `capturas/CP-07_CP-08_CP-09_red_flujo_corte_minimo.png` |
-| CP-10 | Conectividad cloud | ⏳ | — |
-| CP-11 | IAM | ⏳ | — |
-| CP-12 | IaC | ⏳ | — |
-| CP-13 | Monitorización | ⏳ | — |
+| CP-09 | Integración matemática | ✅ | `pytest_api.txt`, `nube/pruebas_api_nube.txt` (RDS), `capturas/CP-07_CP-08_CP-09_red_flujo_corte_minimo.png` |
+| CP-10 | Conectividad cloud | ✅ | `nube/CP-10_conectividad.txt`, `nube/punta_a_punta.txt` |
+| CP-11 | IAM | ✅ | `nube/CP-11_iam_rol_de_la_app.txt` |
+| CP-12 | IaC | ✅ | `nube/CP-12_iac.md` |
+| CP-13 | Monitorización | ✅ | `nube/CP-13_monitoreo.txt` |
 | CP-14 | Trazabilidad | ✅ | `pytest_api.txt`, `capturas/CP-14_trazabilidad_ciclo_completo.png` |
 | CP-15 | Usabilidad e inclusión | 🟡 | `capturas/CP-15_*.png` |
 
@@ -171,40 +171,53 @@ las comprobaciones SQL** (reglas, vistas e índices, solicitudes, ACID, concurre
 - **Pasos:** `test_flujo_maximo_por_escenario`, `test_red_usa_el_ultimo_calculo_y_marca_el_corte`;
   en la interfaz, pestaña Red con cada escenario.
 - **Esperado:** resultados válidos (flujo por arista ≤ capacidad, corte marcado) y guardados.
-- **Obtenido:** correcto contra PostgreSQL local. **Falta** repetirlo contra RDS cuando se
-  despliegue en AWS, que es la condición exacta del caso.
-- **Evidencia:** `evidence/integracion/pytest_api.txt`,
+- **Obtenido:** correcto contra PostgreSQL local y, el 2026-12-14, contra **RDS en AWS** (las dos
+  pruebas pasan por CloudFront → ALB → servicio `red` → RDS; flujos 105, 150 y 45).
+- **Evidencia:** `evidence/integracion/pytest_api.txt`, `evidence/nube/pruebas_api_nube.txt`,
   `evidence/capturas/CP-07_CP-08_CP-09_red_flujo_corte_minimo.png`.
-- **Estado:** 🟡 (local aprobado; RDS pendiente)
+- **Estado:** ✅
 
-## CP-10 · Conectividad cloud ⏳
+## CP-10 · Conectividad cloud ✅
 
 - **Propósito:** frontend, API y RDS se comunican solo por los caminos autorizados (RF-CL-02, RF-CL-03).
 - **Pasos previstos:** desde internet, abrir el frontend y usar la API; intentar conectar a RDS
   directamente (debe fallar: subred privada y grupo de seguridad que solo admite a la API).
-- **Evidencia prevista:** `evidence/nube/CP-10_*`. **Estado:** pendiente del despliegue.
+- **Obtenido:** frontend y API responden por HTTPS desde internet (`https://d18beayjd8blua.cloudfront.net`,
+  HTTP → HTTPS 301); el nombre de RDS resuelve a una IP privada (10.20.12.76) y la conexión al 5432
+  desde internet no responde; el puerto 8000 de los servicios no está expuesto; sin token, 401.
+- **Evidencia:** `evidence/nube/CP-10_conectividad.txt`, `punta_a_punta.txt`, `capturas/`. **Estado:** ✅
 
-## CP-11 · IAM ⏳
+## CP-11 · IAM ✅
 
 - **Propósito:** aplicar mínimo privilegio (RF-CL-04).
 - **Pasos previstos:** con el rol de la instancia, subir una evidencia al bucket (permitido) e
   intentar listar o borrar otro bucket (denegado: `AccessDenied`).
-- **Evidencia prevista:** `evidence/nube/CP-11_*`. **Estado:** pendiente del despliegue.
+- **Obtenido:** con el rol de la app (`ecoraee-ecs-tarea`, en una tarea de ECS) subir, leer y borrar
+  en `evidencias/*` se permite; escribir fuera del prefijo, listar buckets, tocar el frontend, leer el
+  secreto de la base y ver EC2 se niegan (`AccessDenied`).
+- **Evidencia:** `evidence/nube/CP-11_iam_rol_de_la_app.txt`. **Estado:** ✅
 
-## CP-12 · IaC ⏳
+## CP-12 · IaC ✅
 
 - **Propósito:** recrear los recursos principales desde las plantillas sin pasos ocultos
   (RF-CL-05, RNF-09).
 - **Pasos previstos:** crear la pila de CloudFormation desde cero, aplicar los scripts de
   `database/init/` y verificar con CP-10.
-- **Evidencia prevista:** `evidence/nube/CP-12_*`. **Estado:** pendiente del despliegue.
+- **Obtenido:** pilas `ecoraee-base` (13 recursos) y `ecoraee-app` (53) creadas desde las plantillas;
+  la base se cargó con los 9 scripts sin cambios; 3 ciclos de CI/CD sin cortar el servicio. La red base
+  (VPC, subredes, security groups) ya existía y se reutiliza por parámetro.
+- **Evidencia:** `evidence/nube/CP-12_iac.md`. **Estado:** ✅
 
-## CP-13 · Monitorización ⏳
+## CP-13 · Monitorización ✅
 
 - **Propósito:** log, métrica y alarma observables (RF-CL-06).
 - **Pasos previstos:** forzar errores 5xx o un umbral de CPU y comprobar el log en CloudWatch Logs,
   la métrica y el cambio de estado de la alarma.
-- **Evidencia prevista:** `evidence/nube/CP-13_*`. **Estado:** pendiente del despliegue.
+- **Obtenido:** con trazabilidad bajado a 0 tareas, evidencias respondió 503 (log en CloudWatch Logs),
+  la métrica de 5xx subió y `ecoraee-api-errores-5xx` pasó de OK a ALARM y volvió a OK al restaurar.
+  La alarma por `HealthyHostCount` no saltó (el ALB deja de publicarla con el grupo vacío); se agregó
+  `ecoraee-alb-sin-destinos` y en la repetición pasó a ALARM.
+- **Evidencia:** `evidence/nube/CP-13_monitoreo.txt`. **Estado:** ✅
 
 ## CP-14 · Trazabilidad
 
@@ -263,8 +276,9 @@ las comprobaciones SQL** (reglas, vistas e índices, solicitudes, ACID, concurre
 
 ## Limitaciones
 
-- CP-10 a CP-13 dependen del despliegue en AWS; se completarán con las plantillas de
-  `infrastructure/`.
-- Los tiempos de RNF-01 y CP-06 se midieron en un equipo local; en AWS se repetirá RNF-01 con
-  `backend/scripts/medir_rendimiento.py`.
+- CP-10 a CP-13 se ejecutaron en AWS el 2026-12-14; la red base se había creado a mano antes y
+  las plantillas la reutilizan.
+- CP-06 se midió en un equipo local. RNF-01 se repitió en AWS (`evidence/nube/RNF-01_rendimiento_aws.md`):
+  el servidor responde en ≤ 26 ms (p95), pero desde Ecuador la red suma ~300 ms y 10 inicios de sesión
+  simultáneos tardan 4 s (p95).
 - CP-15 no incluye aún pruebas con usuarios reales.

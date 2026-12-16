@@ -2,6 +2,7 @@
 import time
 
 import psycopg
+import pytest
 
 from app.config import settings
 from app.db import LOCK_TIMEOUT_MS
@@ -12,7 +13,12 @@ def test_registro_bloqueado_es_409_y_se_puede_reintentar(client, h):
     d = client.post("/dispositivos", json=nuevo_dispositivo(), headers=h["generador1"]).json()["id"]
 
     # Otra sesión (por ejemplo, un operador en otra pantalla) bloquea el equipo y no confirma.
-    with psycopg.connect(settings.dsn) as otra:
+    # Necesita conexión directa a la base: contra la nube (RDS privado) no hay acceso y se omite.
+    try:
+        otra = psycopg.connect(settings.dsn, connect_timeout=5)
+    except psycopg.OperationalError:
+        pytest.skip("la base no es accesible directamente desde aquí (p. ej. RDS privado en AWS)")
+    with otra:
         otra.execute("SELECT id FROM dispositivo WHERE id = %s FOR UPDATE", (d,))
 
         inicio = time.monotonic()

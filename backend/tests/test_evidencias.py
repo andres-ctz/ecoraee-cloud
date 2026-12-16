@@ -1,5 +1,6 @@
 import os
 
+import httpx
 import pytest
 
 from app.config import settings
@@ -31,8 +32,12 @@ def test_subir_ver_y_eliminar_evidencia_local(client, h, lote_recibido):
     lista = client.get(f"/dispositivos/{d}/evidencias", headers=h["coordinador"]).json()
     assert [e["id"] for e in lista] == [ev] and lista[0]["tipo"] == "FOTO"
     acceso = client.get(f"/evidencias/{ev}/acceso", headers=h["coordinador"]).json()
-    assert acceso["url"] == f"/evidencias/{ev}/archivo"
-    assert client.get(acceso["url"], headers=h["coordinador"]).content == PNG
+    if acceso["url"].startswith("https://"):
+        # Servidor en la nube (STORAGE_BACKEND=s3): URL prefirmada de S3, se descarga sin token
+        assert httpx.get(acceso["url"], timeout=30).content == PNG
+    else:
+        assert acceso["url"] == f"/evidencias/{ev}/archivo"
+        assert client.get(acceso["url"], headers=h["coordinador"]).content == PNG
     assert client.delete(f"/evidencias/{ev}", headers=h["operador"]).status_code == 403     # no la subió él
     assert client.delete(f"/evidencias/{ev}", headers=h["tecnico"]).status_code == 204
     assert client.get(f"/evidencias/{ev}/acceso", headers=h["coordinador"]).status_code == 404

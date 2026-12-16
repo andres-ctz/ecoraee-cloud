@@ -39,6 +39,9 @@ def pedir(api, metodo, ruta, token=None, form=None):
             cuerpo, codigo = r.read(), r.status
     except urllib.error.HTTPError as e:
         cuerpo, codigo = e.read(), e.code
+    except (urllib.error.URLError, OSError):
+        # Sin respuesta (conexión cortada o tiempo agotado): cuenta como error, no detiene la medición
+        cuerpo, codigo = b"", 599
     return (time.perf_counter() - inicio) * 1000, codigo, cuerpo
 
 

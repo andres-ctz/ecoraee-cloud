@@ -1,0 +1,26 @@
+# CP-13 · Monitoreo: log, métrica y alarma (2026-12-14, horas en UTC)
+# Falla inyectada: el servicio trazabilidad se baja a 0 tareas (ecs update-service --desired-count 0).
+
+## Prueba 1 (15:09–15:16): evidencias llama a trazabilidad, que no está
+Tráfico: GET /api/dispositivos/1/evidencias cada 2 s durante 5 min
+  HTTP 503: 120   HTTP 200: 4 (antes de que se detuviera la tarea)
+  Respuesta: {"detail":"El servicio de trazabilidad no está disponible; intenta de nuevo"}
+Log (CloudWatch Logs, grupo /ecs/ecoraee, flujo evidencias/api/...):
+  15:09:16 INFO: 10.20.2.108:30692 - "GET /dispositivos/1/evidencias HTTP/1.1" 503 Service Unavailable
+  15:09:18 INFO: 10.20.2.108:30692 - "GET /dispositivos/1/evidencias HTTP/1.1" 503 Service Unavailable
+  15:09:21 INFO: 10.20.2.108:30692 - "GET /dispositivos/1/evidencias HTTP/1.1" 503 Service Unavailable
+Métrica: AWS/ApplicationELB HTTPCode_Target_5XX_Count = 19 en el periodo de 5 min de las 15:05
+Alarma:  15:12:11 ecoraee-api-errores-5xx  OK -> ALARM  ("19.0 was greater than the threshold (10.0)")
+         15:21:11 ecoraee-api-errores-5xx  ALARM -> OK  (tras restaurar el servicio)
+Hallazgo: la alarma ecoraee-trazabilidad-sin-destinos-sanos (HealthyHostCount < 1) NO se disparó:
+  cuando el grupo de destinos queda vacío, el ALB deja de publicar esa métrica. Corrección en
+  infrastructure/app.yml: nueva alarma ecoraee-alb-sin-destinos sobre HTTPCode_ELB_5XX_Count.
+
+## Prueba 2 (15:18–15:21): repetición con la alarma nueva
+Tráfico: GET /api/lotes (lo atiende trazabilidad) cada 2 s durante 3 min 20 s
+  HTTP 503: 75 (página 503 del propio ALB: no hay destinos)   HTTP 200: 8
+Métrica: AWS/ApplicationELB HTTPCode_ELB_5XX_Count = 15 en el minuto de las 15:18
+Alarma:  15:21:00 ecoraee-alb-sin-destinos  OK -> ALARM  ("15.0 was greater than the threshold (5.0)")
+Recuperación: servicio restaurado a las 15:21:33; tarea sana en menos de 1 min.
+Las alarmas publican en el tema SNS ecoraee-alertas (sin suscriptores: se agrega un correo con el
+parámetro CorreoAlertas). Tablero de CloudWatch: EcoRAEE (peticiones, errores, p95, CPU por servicio, RDS).

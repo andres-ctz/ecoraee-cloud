@@ -1,0 +1,24 @@
+frontend /                         200 text/html
+http -> https                      301 -> https://d18beayjd8blua.cloudfront.net/
+/api/health (gateway)              {"status":"ok","servicio":"gateway"}
+/api/salud/auth                    {"status":"ok","servicio":"auth"}
+/api/salud/trazabilidad            {"status":"ok","servicio":"trazabilidad"}
+/api/salud/evidencias              {"status":"ok","servicio":"evidencias"}
+/api/salud/red                     {"status":"ok","servicio":"red"}
+/api/salud/indicadores             {"status":"ok","servicio":"indicadores"}
+login admin                        token JWT recibido (se omite)
+/api/dispositivos?limit=1          200
+/api/lotes                         200
+/api/solicitudes                   200
+/api/transferencias                200
+/api/red/escenarios                200
+/api/indicadores/detalle           200
+/api/indicadores/resumen           200
+/api/publico/resumen               200
+/api/catalogos/estados             200
+/api/dispositivos/1/evidencias     200
+/api/transferencias/1/evidencias   200
+/api/auth/me                       200
+sin token /api/lotes               401
+ruta inexistente                   {"detail":"Ruta no encontrada en el gateway"}
+ALB directo /health                {"status":"ok","servicio":"gateway"}

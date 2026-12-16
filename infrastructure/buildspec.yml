@@ -1,0 +1,55 @@
+# CodeBuild (proyecto ecoraee-construccion, definido en base.yml).
+# 1. Construye una imagen por microservicio de la lista SERVICIOS y la sube a su repositorio de ECR.
+#    Para publicar solo uno:  SERVICIOS="red"  (los demás no se tocan).
+#    Con COMPLETO=si (por defecto) también construye la imagen de carga de la base y el frontend.
+# 2. Compila el frontend con la API en /api (mismo dominio de CloudFront) y lo publica en S3.
+# 3. Si se indica DISTRIBUCION_ID, invalida la caché de CloudFront para que se vea la versión nueva.
+version: 0.2
+
+env:
+  shell: bash
+  variables:
+    COMPLETO: "si"
+
+phases:
+  install:
+    runtime-versions:
+      nodejs: 22
+  pre_build:
+    on-failure: ABORT
+    commands:
+      - TAG="${IMAGE_TAG:-$(date +%Y%m%d-%H%M%S)}"
+      - echo "Etiqueta de las imágenes $TAG"
+      - aws ecr get-login-password --region "$AWS_DEFAULT_REGION" | docker login --username AWS --password-stdin "${REPO_DBINIT%%/*}"
+      - REGISTRO="${REPO_DBINIT%%/*}"
+      # Imagen base desde la galería pública de ECR (evita el límite de descargas anónimas de Docker Hub)
+      - docker pull public.ecr.aws/docker/library/python:3.12-slim
+      - docker tag public.ecr.aws/docker/library/python:3.12-slim python:3.12-slim
+  build:
+    on-failure: ABORT
+    commands:
+      - |
+        set -e
+        for s in $SERVICIOS; do
+          docker build -f "microservicios/$s/Dockerfile" -t "$REGISTRO/ecoraee/$s:$TAG" -t "$REGISTRO/ecoraee/$s:latest" .
+        done
+        if [ "$COMPLETO" = "si" ]; then
+          docker build -f infrastructure/db-init/Dockerfile -t "$REPO_DBINIT:$TAG" -t "$REPO_DBINIT:latest" .
+          (cd frontend && npm ci --no-audit --no-fund && VITE_API_URL=/api npm run build)
+        fi
+  post_build:
+    on-failure: ABORT
+    commands:
+      - |
+        set -e
+        for s in $SERVICIOS; do docker push --all-tags "$REGISTRO/ecoraee/$s"; done
+        if [ "$COMPLETO" = "si" ]; then
+          docker push --all-tags "$REPO_DBINIT"
+          # Archivos con huella en el nombre: caché larga. index.html: siempre se revalida.
+          aws s3 sync frontend/dist "s3://$BUCKET_FRONTEND" --delete --exclude index.html --cache-control "public,max-age=31536000,immutable"
+          aws s3 cp frontend/dist/index.html "s3://$BUCKET_FRONTEND/index.html" --cache-control "no-cache"
+          if [ -n "$DISTRIBUCION_ID" ]; then
+            aws cloudfront create-invalidation --distribution-id "$DISTRIBUCION_ID" --paths "/" "/index.html"
+          fi
+        fi
+      - echo "Listo - versión $TAG de $SERVICIOS"

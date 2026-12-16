@@ -1,0 +1,254 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  EcoRAEE Cloud - capa base: salida a internet (NAT), registros de imágenes (ECR), secretos,
+  base de datos RDS PostgreSQL Multi-AZ y la canalización de construcción (CodeBuild).
+  Reutiliza la VPC, las subredes, los security groups y los buckets creados antes (ver README).
+
+Parameters:
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Default: vpc-03b2c717db731b185
+  SubredPublicaA:
+    Type: AWS::EC2::Subnet::Id
+    Default: subnet-05c5a565cb1ac5d1b
+    Description: Subred pública de us-east-1a, donde vive el único NAT Gateway
+  SubredPrivadaA:
+    Type: AWS::EC2::Subnet::Id
+    Default: subnet-02b240c5639ca6eb3
+  SubredPrivadaB:
+    Type: AWS::EC2::Subnet::Id
+    Default: subnet-00cdd5308abe35533
+  TablaRutasPrivadaA:
+    Type: String
+    Default: rtb-0268cb19c7b45241a
+  TablaRutasPrivadaB:
+    Type: String
+    Default: rtb-0eddb7affc0ebd2ed
+  SgRds:
+    Type: AWS::EC2::SecurityGroup::Id
+    Default: sg-0ae4ef906fb1a6a37
+    Description: SG-RDS (solo acepta 5432 desde SG-App)
+  BucketArtefactos:
+    Type: String
+    Default: ecoraee-artefactos-322126340195
+  BucketFrontend:
+    Type: String
+    Default: ecoraee-frontend-322126340195
+  ClaseBaseDatos:
+    Type: String
+    Default: db.t4g.micro
+  MultiAZ:
+    Type: String
+    Default: "true"
+    AllowedValues: ["true", "false"]
+
+Resources:
+  # ---------- Red: un solo NAT para que las tareas privadas descarguen imágenes y lleguen a AWS ----------
+  IpNat:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      Tags: [{ Key: Name, Value: ecoraee-nat-eip }]
+
+  Nat:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      AllocationId: !GetAtt IpNat.AllocationId
+      SubnetId: !Ref SubredPublicaA
+      Tags: [{ Key: Name, Value: ecoraee-nat }]
+
+  RutaSalidaPrivadaA:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref TablaRutasPrivadaA
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref Nat
+
+  RutaSalidaPrivadaB:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref TablaRutasPrivadaB
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref Nat
+
+  # ---------- Registros de imágenes ----------
+  # Los de los microservicios (ecoraee/<servicio>) están en registros.yml.
+  # ecoraee-api: imagen única de las versiones v1 a v3; se conserva solo como historial.
+  RepoApi:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: ecoraee-api
+      EmptyOnDelete: true
+      ImageScanningConfiguration: { ScanOnPush: true }
+      LifecyclePolicy:
+        LifecyclePolicyText: >
+          {"rules":[{"rulePriority":1,"description":"Conservar las 5 imágenes más recientes",
+          "selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":5},
+          "action":{"type":"expire"}}]}
+
+  RepoDbInit:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: ecoraee-db-init
+      EmptyOnDelete: true
+      ImageScanningConfiguration: { ScanOnPush: true }
+      LifecyclePolicy:
+        LifecyclePolicyText: >
+          {"rules":[{"rulePriority":1,"description":"Conservar las 3 imágenes más recientes",
+          "selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":3},
+          "action":{"type":"expire"}}]}
+
+  # ---------- Secretos (nunca en el código ni en el repositorio) ----------
+  SecretoBaseDatos:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: ecoraee/base-datos
+      Description: Usuario y contraseña maestros de RDS (generados por AWS)
+      GenerateSecretString:
+        SecretStringTemplate: '{"username":"ecoraee_admin"}'
+        GenerateStringKey: password
+        PasswordLength: 32
+        ExcludePunctuation: true
+
+  SecretoJwt:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: ecoraee/jwt
+      Description: Clave con la que la API firma los tokens JWT
+      GenerateSecretString:
+        PasswordLength: 48
+        ExcludePunctuation: true
+
+  # ---------- Base de datos ----------
+  GrupoSubredesBd:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupName: ecoraee-bd-privada
+      DBSubnetGroupDescription: Subredes privadas de las dos zonas para RDS
+      SubnetIds: [!Ref SubredPrivadaA, !Ref SubredPrivadaB]
+
+  BaseDatos:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      DBInstanceIdentifier: ecoraee-bd
+      Engine: postgres
+      EngineVersion: "16"
+      DBInstanceClass: !Ref ClaseBaseDatos
+      MultiAZ: !Ref MultiAZ
+      DBName: ecoraee
+      MasterUsername: ecoraee_admin
+      MasterUserPassword: !Sub "{{resolve:secretsmanager:${SecretoBaseDatos}:SecretString:password}}"
+      AllocatedStorage: "20"
+      StorageType: gp3
+      StorageEncrypted: true
+      PubliclyAccessible: false
+      DBSubnetGroupName: !Ref GrupoSubredesBd
+      VPCSecurityGroups: [!Ref SgRds]
+      BackupRetentionPeriod: 1
+      AutoMinorVersionUpgrade: true
+      DeletionProtection: false
+      CopyTagsToSnapshot: true
+      Tags: [{ Key: Proyecto, Value: EcoRAEE }]
+
+  # ---------- CI/CD: CodeBuild construye las imágenes y publica el frontend ----------
+  LogsConstruccion:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /codebuild/ecoraee
+      RetentionInDays: 14
+
+  RolConstruccion:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ecoraee-codebuild
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: codebuild.amazonaws.com }
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: construir-y-publicar
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub "${LogsConstruccion.Arn}:*"
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: "*"
+              - Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:BatchGetImage
+                  - ecr:GetDownloadUrlForLayer
+                  - ecr:InitiateLayerUpload
+                  - ecr:UploadLayerPart
+                  - ecr:CompleteLayerUpload
+                  - ecr:PutImage
+                Resource:
+                  - !GetAtt RepoDbInit.Arn
+                  - !Sub "arn:aws:ecr:${AWS::Region}:${AWS::AccountId}:repository/ecoraee/*"   # registros.yml
+              - Effect: Allow
+                Action: [s3:GetObject, s3:GetObjectVersion]
+                Resource: !Sub "arn:aws:s3:::${BucketArtefactos}/codigo/*"
+              - Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub "arn:aws:s3:::${BucketFrontend}"
+              - Effect: Allow
+                Action: [s3:PutObject, s3:DeleteObject]
+                Resource: !Sub "arn:aws:s3:::${BucketFrontend}/*"
+              - Effect: Allow
+                Action: cloudfront:CreateInvalidation
+                Resource: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/*"
+
+  Construccion:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      Name: ecoraee-construccion
+      Description: Construye la imagen de cada microservicio y la de carga de la base, y publica el frontend en S3
+      ServiceRole: !GetAtt RolConstruccion.Arn
+      Source:
+        Type: S3
+        Location: !Sub "${BucketArtefactos}/codigo/ecoraee.zip"
+        BuildSpec: infrastructure/buildspec.yml
+      Artifacts: { Type: NO_ARTIFACTS }
+      Environment:
+        Type: LINUX_CONTAINER
+        ComputeType: BUILD_GENERAL1_SMALL
+        Image: aws/codebuild/standard:7.0
+        PrivilegedMode: true          # necesario para docker build
+        EnvironmentVariables:
+          - { Name: SERVICIOS, Value: "auth trazabilidad evidencias red indicadores" }
+          - { Name: REPO_DBINIT, Value: !GetAtt RepoDbInit.RepositoryUri }
+          - { Name: BUCKET_FRONTEND, Value: !Ref BucketFrontend }
+          - { Name: DISTRIBUCION_ID, Value: "" }
+          - { Name: IMAGE_TAG, Value: "" }
+      LogsConfig:
+        CloudWatchLogs: { Status: ENABLED, GroupName: !Ref LogsConstruccion }
+      TimeoutInMinutes: 30
+
+Outputs:
+  RepoApiUri:
+    Value: !GetAtt RepoApi.RepositoryUri
+    Export: { Name: !Sub "${AWS::StackName}-RepoApiUri" }
+  RepoDbInitUri:
+    Value: !GetAtt RepoDbInit.RepositoryUri
+    Export: { Name: !Sub "${AWS::StackName}-RepoDbInitUri" }
+  SecretoBaseDatosArn:
+    Value: !Ref SecretoBaseDatos
+    Export: { Name: !Sub "${AWS::StackName}-SecretoBaseDatosArn" }
+  SecretoJwtArn:
+    Value: !Ref SecretoJwt
+    Export: { Name: !Sub "${AWS::StackName}-SecretoJwtArn" }
+  BaseDatosHost:
+    Value: !GetAtt BaseDatos.Endpoint.Address
+    Export: { Name: !Sub "${AWS::StackName}-BaseDatosHost" }
+  BaseDatosId:
+    Value: !Ref BaseDatos
+    Export: { Name: !Sub "${AWS::StackName}-BaseDatosId" }
+  ProyectoConstruccion:
+    Value: !Ref Construccion

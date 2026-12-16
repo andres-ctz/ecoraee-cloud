@@ -45,10 +45,11 @@ ni tokens; las rutas locales se reemplazaron por `<ruta>`.
 | `CP-15_movil_error_de_acceso.png` | RNF-07, CP-15 | mensaje de error de acceso en móvil | D |
 | `CP-15_movil_solicitudes_generador.png` | RNF-07, CP-15 | solicitud de recolección del generador en móvil | D |
 
-## Nube (`nube/`, pendiente)
+## Nube (`nube/`)
 
-Se llenará con el despliegue en AWS: CP-10 conectividad, CP-11 IAM, CP-12 IaC, CP-13
-monitorización, RNF-01 repetido en AWS y la tabla de costos (RNF-08).
+Despliegue en AWS del 2026-12-14: CP-10 conectividad, CP-11 IAM, CP-12 IaC, CP-13 monitoreo,
+pruebas de la API contra la nube, RNF-01 repetido en AWS y capturas. Índice y resultados en
+[`nube/README.md`](nube/README.md); costos en `infrastructure/README.md`.
 
 ## Cómo regenerar todo
 

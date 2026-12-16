@@ -1,0 +1,6 @@
+# CP-10 · Conectividad (desde internet, 2026-12-14). Frontend y API: ver punta_a_punta.txt
+
+DNS de RDS resuelve a: 10.20.12.76 (IP privada de la VPC 10.20.0.0/16)
+conexión directa a RDS:5432 desde internet -> sin respuesta en 6 s (bloqueada)
+puerto 8000 de los servicios por el ALB -> cerrado (solo escucha 80)
+ALB:80 /dispositivos sin token -> 401

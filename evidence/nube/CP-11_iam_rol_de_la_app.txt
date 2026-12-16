@@ -1,0 +1,18 @@
+# CP-11 · IAM de mínimo privilegio (2026-12-14 15:05 UTC)
+# Tarea única de ECS con la definición ecoraee-evidencias (rol ecoraee-ecs-tarea, el mismo de la app).
+# Los borrados de prueba fuera de evidencias/ apuntan a claves inexistentes: no se tocó nada real.
+Rol de la tarea: ecoraee-ecs-tarea
+PERMITIDO | subir evidencias/cp11/prueba.txt al bucket de evidencias
+PERMITIDO | leer evidencias/cp11/prueba.txt
+PERMITIDO | borrar evidencias/cp11/prueba.txt
+DENEGADO  | escribir fuera del prefijo evidencias/ (cp11/fuera.txt) -> AccessDenied
+DENEGADO  | listar el bucket de evidencias -> AccessDenied
+DENEGADO  | listar el bucket de artefactos -> AccessDenied
+DENEGADO  | borrar un archivo del bucket del frontend -> AccessDenied
+DENEGADO  | listar todos los buckets de la cuenta -> AccessDenied
+DENEGADO  | leer el secreto de la base de datos -> AccessDeniedException
+DENEGADO  | listar instancias EC2 -> UnauthorizedOperation
+
+# Política del rol (única):
+#   Allow s3:PutObject, s3:GetObject, s3:DeleteObject en arn:aws:s3:::ecoraee-evidencias-322126340195/evidencias/*
+# El secreto de la base solo lo lee el rol de ejecución (ecoraee-ecs-ejecucion) al arrancar la tarea.
