@@ -8,7 +8,7 @@ comentarios, los nombres y los commits van **en español**.
 
 | Ruta | Contenido |
 |------|-----------|
-| `docker-compose.yml` | Plataforma completa en microservicios: `db` (PostgreSQL 16, `127.0.0.1:5432`, monta `database/init/`), `auth`, `trazabilidad`, `evidencias`, `red`, `indicadores` (misma imagen `backend/Dockerfile`, variable `SERVICIO`), `gateway` (nginx, `:8000`) y `frontend` (nginx, `:8080`). |
+| `docker-compose.yml` | Plataforma completa en microservicios: `db` (PostgreSQL 16, `127.0.0.1:5432`, monta `database/init/`), `auth`, `trazabilidad`, `evidencias`, `red`, `indicadores` (cada uno con su imagen: `microservicios/<servicio>/Dockerfile`; si un router importa un módulo nuevo de `app/`, agregarlo al `COPY` de ese Dockerfile), `gateway` (nginx, `:8000`) y `frontend` (nginx, `:8080`). |
 | `gateway/nginx.conf` | API Gateway: reparte cada prefijo de ruta a su servicio; `/salud/<servicio>`, `/docs/<servicio>`. Rutas nuevas de la API deben agregarse aquí. |
 | `database/init/` | `01_ddl` (tablas), `02_catalogos`, `03_funciones` (`fn_cambiar_estado`), `04_datos_demo`, `05_escenarios` (red), `06_reglas` (triggers RN-02..RN-08, auditoría), `07_vistas` (5 vistas), `08_indices` (10 índices), `09_solicitudes` (RN-09); `10_*` en adelante para cambios nuevos. |
 | `database/optimizacion/` | `comparacion_planes.sql`: medición antes/después de índices con volumen sintético en transacción revertida (CP-06). |

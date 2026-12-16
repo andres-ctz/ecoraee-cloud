@@ -179,9 +179,10 @@ Resources:
           TaskRoleArn: !GetAtt RolTarea.Arn
           ContainerDefinitions:
             - Name: api
-              Image: !Sub
-                - "${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/ecoraee/${Servicio}:${Etiqueta}"
-                - Etiqueta: !Ref "Etiqueta${Servicio}"
+              Image: !Join
+                - ":"
+                - - !Sub "${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/ecoraee/${Servicio}"
+                  - Ref: !Sub "Etiqueta${Servicio}"
               Essential: true
               PortMappings: [{ ContainerPort: 8000, Protocol: tcp }]
               Environment:

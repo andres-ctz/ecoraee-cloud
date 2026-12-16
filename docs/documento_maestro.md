@@ -126,7 +126,6 @@ ecoraee-cloud/
 │   │   └── storage.py     Archivos de evidencia: carpeta local o Amazon S3
 │   ├── servicios/         Punto de entrada de cada microservicio
 │   ├── tests/             41 pruebas automáticas de la API (pytest)
-│   └── Dockerfile         Imagen única para los cinco microservicios
 ├── frontend/              Interfaz web (React + Vite)
 │   └── src/
 │       ├── landing/       Página pública y pantalla de acceso
@@ -141,6 +140,7 @@ ecoraee-cloud/
 │   ├── tests/             Pruebas SQL: reglas, vistas, ACID, concurrencia
 │   ├── optimizacion/      Medición de planes antes/después de índices
 │   └── respaldo/          Respaldo y simulacro de recuperación
+├── microservicios/        Un Dockerfile por servicio: auth, trazabilidad, evidencias, red, indicadores
 ├── math/                  Algoritmo de flujo máximo y comparación de escenarios
 ├── docs/                  Documentación por materia (este documento incluido)
 ├── innovation/            Análisis social, ético y ambiental; pitch en inglés
@@ -208,7 +208,8 @@ flowchart LR
 
 Decisiones clave (detalle en [`arquitectura_microservicios.md`](arquitectura_microservicios.md)):
 
-- **Una sola imagen** para los cinco servicios; la variable `SERVICIO` decide cuál arranca.
+- **Una imagen por servicio** (`microservicios/<servicio>/Dockerfile`), con solo su código y el núcleo
+  común; cada una se versiona y se actualiza por separado.
 - **JWT sin estado:** cada servicio valida el token por su cuenta, sin preguntarle a `auth`.
 - **Base compartida con dueño por tabla:** cada tabla la escribe un solo servicio. No se partió en
   cinco bases porque las reglas RN-02 a RN-09 son triggers que cruzan tablas; partirla obligaría a
@@ -363,7 +364,7 @@ código.
 
 | Tema visto en clase | Qué se hizo | Dónde está |
 |---|---|---|
-| Contenedores | API, gateway, frontend y base en Docker; imagen de la API con usuario sin privilegios y health check | `backend/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml` |
+| Contenedores | API, gateway, frontend y base en Docker; una imagen por microservicio, con usuario sin privilegios y health check | `microservicios/*/Dockerfile`, `frontend/Dockerfile`, `docker-compose.yml` |
 | Microservicios | La API se partió en 5 servicios por dominio, con comunicación HTTP entre ellos | `backend/servicios/`, [`arquitectura_microservicios.md`](arquitectura_microservicios.md) |
 | API Gateway | nginx reparte cada ruta a su servicio, con salud y documentación por servicio | `gateway/nginx.conf` |
 | Escalabilidad | Réplicas con `--scale` y balanceo *round robin* (probado: 10 peticiones repartidas 3/4/3) | ídem |
@@ -389,7 +390,7 @@ flowchart LR
 | Tema visto en clase | Cómo quedó en AWS | Prueba |
 |---|---|---|
 | Red (VPC) | 2 zonas, subredes públicas (ALB, NAT) y privadas (servicios, RDS); SG-ALB → SG-App → SG-RDS | CP-10: RDS no es alcanzable desde internet |
-| Contenedores y registro | Imagen única de la API en **ECR** con escaneo de vulnerabilidades (30 → 7 tras aplicar parches) | `evidence/nube/CP-12_iac.md` |
+| Contenedores y registro | Un repositorio de **ECR** por microservicio (`ecoraee/<servicio>`) con escaneo de vulnerabilidades (30 → 7 tras aplicar parches) | `evidence/nube/CP-12_iac.md` |
 | Microservicios | 5 servicios **ECS Fargate**; el **ALB** hace de API Gateway (12 reglas por ruta, `/salud/<servicio>`); **Cloud Map** para que evidencias encuentre a trazabilidad | `pruebas_api_nube.txt`: 39 aprobadas |
 | Base de datos administrada | **RDS PostgreSQL 16 Multi-AZ**, cifrada, privada, con respaldo; cargada con los mismos scripts de `database/init/` | CP-09 contra RDS |
 | Almacenamiento | Frontend en **S3 privado** servido por **CloudFront** (HTTPS); evidencias en S3 con URL prefirmada | captura del visor desde S3 |

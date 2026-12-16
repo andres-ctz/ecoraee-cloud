@@ -29,9 +29,9 @@ flowchart LR
 | `indicadores` | Reportes de solo lectura: dashboard y resumen público | `indicadores`, `publico` | — (solo lectura) |
 | `gateway` | Punto único de entrada, enrutamiento por prefijo, salud y documentación por servicio | `gateway/nginx.conf` | — |
 
-Todos los servicios usan **la misma imagen** (`backend/Dockerfile`); la variable `SERVICIO` elige el
-punto de entrada (`backend/servicios/<servicio>.py`), que crea la app solo con los routers de su
-dominio mediante `app/fabrica.py`. El manejo de errores (409 por reglas de negocio y concurrencia,
+Cada servicio tiene **su propia imagen** (`microservicios/<servicio>/Dockerfile`) con solo su código
+más un núcleo común pequeño (conexión, JWT y manejo de errores). Su punto de entrada
+(`backend/servicios/<servicio>.py`) crea la app con los routers de su dominio mediante `app/fabrica.py`. El manejo de errores (409 por reglas de negocio y concurrencia,
 422 por restricciones) es el mismo en todos.
 
 ## 2. Patrones aplicados
@@ -102,7 +102,8 @@ cd backend && DEMO_PASSWORD='...' python -m scripts.set_demo_passwords
 
 ## 6. Camino a la nube (AWS)
 
-El mismo diseño se lleva a **Amazon ECS con Fargate**: la imagen se publica en **ECR**, cada servicio
-es un *ECS Service* con su *task definition* (variable `SERVICIO`), el **Application Load Balancer**
+El mismo diseño se lleva a **Amazon ECS con Fargate**: cada servicio publica su imagen en
+su repositorio de **ECR** (`ecoraee/<servicio>`) y es un *ECS Service* con su *task definition* y su
+propia versión, el **Application Load Balancer**
 reemplaza al gateway nginx con reglas por ruta, la base pasa a **RDS PostgreSQL** y las evidencias a
 **S3** (`STORAGE_BACKEND=s3`, rol IAM de la tarea, sin llaves).
