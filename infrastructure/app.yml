@@ -37,10 +37,31 @@ Parameters:
   BucketEvidencias:
     Type: String
     Default: ecoraee-evidencias-322126340195
-  EtiquetaImagen:
+  # Versión de cada microservicio: se cambia solo la del servicio que se quiere actualizar
+  Etiquetaauth:
     Type: String
     Default: latest
-    Description: Etiqueta de la imagen ecoraee-api en ECR (la que publicó CodeBuild)
+    Description: Etiqueta de la imagen ecoraee/auth en ECR
+  Etiquetatrazabilidad:
+    Type: String
+    Default: latest
+    Description: Etiqueta de la imagen ecoraee/trazabilidad en ECR
+  Etiquetaevidencias:
+    Type: String
+    Default: latest
+    Description: Etiqueta de la imagen ecoraee/evidencias en ECR
+  Etiquetared:
+    Type: String
+    Default: latest
+    Description: Etiqueta de la imagen ecoraee/red en ECR
+  Etiquetaindicadores:
+    Type: String
+    Default: latest
+    Description: Etiqueta de la imagen ecoraee/indicadores en ECR
+  EtiquetaCargaBase:
+    Type: String
+    Default: latest
+    Description: Etiqueta de la imagen ecoraee-db-init (carga de la base)
   TareasPorServicio:
     Type: Number
     Default: 1
@@ -159,12 +180,11 @@ Resources:
           ContainerDefinitions:
             - Name: api
               Image: !Sub
-                - "${Repo}:${EtiquetaImagen}"
-                - Repo: { "Fn::ImportValue": !Sub "${PilaBase}-RepoApiUri" }
+                - "${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/ecoraee/${Servicio}:${Etiqueta}"
+                - Etiqueta: !Ref "Etiqueta${Servicio}"
               Essential: true
               PortMappings: [{ ContainerPort: 8000, Protocol: tcp }]
               Environment:
-                - { Name: SERVICIO, Value: !Ref Servicio }
                 - { Name: DB_HOST, Value: { "Fn::ImportValue": !Sub "${PilaBase}-BaseDatosHost" } }
                 - { Name: DB_PORT, Value: "5432" }
                 - { Name: DB_NAME, Value: ecoraee }
@@ -254,7 +274,7 @@ Resources:
       ContainerDefinitions:
         - Name: db-init
           Image: !Sub
-            - "${Repo}:${EtiquetaImagen}"
+            - "${Repo}:${EtiquetaCargaBase}"
             - Repo: { "Fn::ImportValue": !Sub "${PilaBase}-RepoDbInitUri" }
           Essential: true
           Environment:

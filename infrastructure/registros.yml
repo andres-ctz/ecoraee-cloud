@@ -1,0 +1,20 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::LanguageExtensions
+Description: EcoRAEE Cloud - un repositorio de Amazon ECR por microservicio (ecoraee/<servicio>).
+
+Resources:
+  Fn::ForEach::Repositorios:
+    - Servicio
+    - [auth, trazabilidad, evidencias, red, indicadores]
+    - "Repo${Servicio}":
+        Type: AWS::ECR::Repository
+        Properties:
+          RepositoryName: !Sub "ecoraee/${Servicio}"
+          EmptyOnDelete: true
+          ImageScanningConfiguration: { ScanOnPush: true }
+          LifecyclePolicy:
+            LifecyclePolicyText: >
+              {"rules":[{"rulePriority":1,"description":"Conservar las 5 imágenes más recientes",
+              "selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":5},
+              "action":{"type":"expire"}}]}
+          Tags: [{ Key: Proyecto, Value: EcoRAEE }]

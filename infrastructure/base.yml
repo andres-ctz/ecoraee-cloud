@@ -72,6 +72,8 @@ Resources:
       NatGatewayId: !Ref Nat
 
   # ---------- Registros de imágenes ----------
+  # Los de los microservicios (ecoraee/<servicio>) están en registros.yml.
+  # ecoraee-api: imagen única de las versiones v1 a v3; se conserva solo como historial.
   RepoApi:
     Type: AWS::ECR::Repository
     Properties:
@@ -187,7 +189,9 @@ Resources:
                   - ecr:UploadLayerPart
                   - ecr:CompleteLayerUpload
                   - ecr:PutImage
-                Resource: [!GetAtt RepoApi.Arn, !GetAtt RepoDbInit.Arn]
+                Resource:
+                  - !GetAtt RepoDbInit.Arn
+                  - !Sub "arn:aws:ecr:${AWS::Region}:${AWS::AccountId}:repository/ecoraee/*"   # registros.yml
               - Effect: Allow
                 Action: [s3:GetObject, s3:GetObjectVersion]
                 Resource: !Sub "arn:aws:s3:::${BucketArtefactos}/codigo/*"
@@ -205,7 +209,7 @@ Resources:
     Type: AWS::CodeBuild::Project
     Properties:
       Name: ecoraee-construccion
-      Description: Construye la imagen de la API y la de carga de la base, y publica el frontend en S3
+      Description: Construye la imagen de cada microservicio y la de carga de la base, y publica el frontend en S3
       ServiceRole: !GetAtt RolConstruccion.Arn
       Source:
         Type: S3
@@ -218,7 +222,7 @@ Resources:
         Image: aws/codebuild/standard:7.0
         PrivilegedMode: true          # necesario para docker build
         EnvironmentVariables:
-          - { Name: REPO_API, Value: !GetAtt RepoApi.RepositoryUri }
+          - { Name: SERVICIOS, Value: "auth trazabilidad evidencias red indicadores" }
           - { Name: REPO_DBINIT, Value: !GetAtt RepoDbInit.RepositoryUri }
           - { Name: BUCKET_FRONTEND, Value: !Ref BucketFrontend }
           - { Name: DISTRIBUCION_ID, Value: "" }
